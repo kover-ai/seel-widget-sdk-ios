@@ -234,7 +234,7 @@ extension SeelWFPView {
     func applyQuoteResult(_ result: Result<QuotesResponse, NetworkError>) {
         switch result {
         case .success(let value) where value.hasUnrecognizedStatus:
-            // Before tolerant decoding these quotes failed and the widget stayed hidden; keep that look.
+            // Unknown statuses hide the widget like a failed quote, so hosts see no new state.
             self.sdkDebugLog("quote status not recognised, hiding widget => \(value.rawStatus ?? "nil")")
             self.quoteResponse = nil
             self.refreshLayout()
