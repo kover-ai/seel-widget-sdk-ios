@@ -9,24 +9,33 @@ final class QuoteStatusDecodingTests: XCTestCase {
     }
 
     func testAcceptedDecodesAsAccepted() throws {
-        XCTAssertEqual(try decodeQuote(status: "accepted").status, .accepted)
+        let quote = try decodeQuote(status: "accepted")
+        XCTAssertEqual(quote.status, .accepted)
+        XCTAssertFalse(quote.hasUnrecognizedStatus)
     }
 
     func testRejectedDecodesAsRejected() throws {
-        XCTAssertEqual(try decodeQuote(status: "rejected").status, .rejected)
+        let quote = try decodeQuote(status: "rejected")
+        XCTAssertEqual(quote.status, .rejected)
+        XCTAssertFalse(quote.hasUnrecognizedStatus)
     }
 
-    func testDeclinedDecodesAsRejected() throws {
-        XCTAssertEqual(try decodeQuote(status: "declined").status, .rejected)
+    func testDeclinedDecodesAsUnrecognizedRejected() throws {
+        let quote = try decodeQuote(status: "declined")
+        XCTAssertEqual(quote.status, .rejected)
+        XCTAssertTrue(quote.hasUnrecognizedStatus)
     }
 
-    func testCoveredDecodesAsRejected() throws {
-        XCTAssertEqual(try decodeQuote(status: "covered").status, .rejected)
+    func testCoveredDecodesAsUnrecognizedRejected() throws {
+        let quote = try decodeQuote(status: "covered")
+        XCTAssertEqual(quote.status, .rejected)
+        XCTAssertTrue(quote.hasUnrecognizedStatus)
     }
 
-    func testUnknownStatusDecodesAsRejectedAndKeepsTheRestOfTheQuote() throws {
+    func testUnknownStatusKeepsTheRestOfTheQuote() throws {
         let quote = try decodeQuote(status: "some_future_status")
         XCTAssertEqual(quote.status, .rejected)
+        XCTAssertTrue(quote.hasUnrecognizedStatus)
         XCTAssertEqual(quote.quoteID, "q_1")
         XCTAssertEqual(quote.price, 1.5)
     }
@@ -34,13 +43,17 @@ final class QuoteStatusDecodingTests: XCTestCase {
     func testMissingOrNullStatusDecodesAsNil() throws {
         let missing = try JSONDecoder().decode(QuotesResponse.self, from: Data(#"{"quote_id":"q_1"}"#.utf8))
         XCTAssertNil(missing.status)
+        XCTAssertFalse(missing.hasUnrecognizedStatus)
         let null = try JSONDecoder().decode(QuotesResponse.self, from: Data(#"{"quote_id":"q_1","status":null}"#.utf8))
         XCTAssertNil(null.status)
+        XCTAssertFalse(null.hasUnrecognizedStatus)
     }
 
-    func testStatusEncodesBackToItsRawValue() throws {
-        let data = try JSONEncoder().encode(try decodeQuote(status: "accepted"))
-        let object = try JSONSerialization.jsonObject(with: data) as? [String: Any]
-        XCTAssertEqual(object?["status"] as? String, "accepted")
+    func testStatusEncodesBackToTheServerValue() throws {
+        for raw in ["accepted", "declined"] {
+            let data = try JSONEncoder().encode(try decodeQuote(status: raw))
+            let object = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+            XCTAssertEqual(object?["status"] as? String, raw)
+        }
     }
 }

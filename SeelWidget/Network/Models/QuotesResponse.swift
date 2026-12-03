@@ -3,12 +3,20 @@ import Foundation
 public enum QuoteStatus: String, Codable, Sendable {
     case accepted = "accepted"
     case rejected = "rejected"
+}
 
-    // Older quote chains can emit `declined` or `covered`, and new values may appear later.
-    // Any status we do not know must not fail the whole quote, and must never allow opt-in.
-    public init(from decoder: Decoder) throws {
-        let raw = try decoder.singleValueContainer().decode(String.self)
-        self = QuoteStatus(rawValue: raw) ?? .rejected
+// Holds the raw server string so a status outside QuoteStatus neither fails the whole quote
+// nor gets mistaken for a real rejection.
+struct QuoteStatusValue: Codable, Sendable {
+    let rawValue: String
+
+    init(from decoder: Decoder) throws {
+        rawValue = try decoder.singleValueContainer().decode(String.self)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
     }
 }
 
@@ -25,7 +33,7 @@ public struct QuotesResponse: Codable, Sendable {
     public let price: Double?
     public let salesTax: Double?
     public let currency: String?
-    public let status: QuoteStatus?
+    private let statusValue: QuoteStatusValue?
     public let isDefaultOn: Bool?
     public let createdTS: String?
     public let lineItems: [LineItem]?
@@ -46,7 +54,8 @@ public struct QuotesResponse: Codable, Sendable {
         case clientIP = "client_ip"
         case type, price
         case salesTax = "sales_tax"
-        case currency, status
+        case currency
+        case statusValue = "status"
         case isDefaultOn = "is_default_on"
         case createdTS = "created_ts"
         case lineItems = "line_items"
@@ -57,6 +66,19 @@ public struct QuotesResponse: Codable, Sendable {
         case extraInfo = "extra_info"
     }
     
+    // Older quote chains can emit `declined` or `covered`, and new values may appear later:
+    // anything unknown reads as rejected so it can never allow opt-in.
+    public var status: QuoteStatus? {
+        statusValue.map { QuoteStatus(rawValue: $0.rawValue) ?? .rejected }
+    }
+
+    var rawStatus: String? { statusValue?.rawValue }
+
+    var hasUnrecognizedStatus: Bool {
+        guard let raw = rawStatus else { return false }
+        return QuoteStatus(rawValue: raw) == nil
+    }
+
     public struct LineItem: Codable, Sendable {
         public let lineItemID: String?
         public let productID: String?
