@@ -3,6 +3,13 @@ import Foundation
 public enum QuoteStatus: String, Codable, Sendable {
     case accepted = "accepted"
     case rejected = "rejected"
+
+    // Older quote chains can emit `declined` or `covered`, and new values may appear later.
+    // Any status we do not know must not fail the whole quote, and must never allow opt-in.
+    public init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = QuoteStatus(rawValue: raw) ?? .rejected
+    }
 }
 
 public struct QuotesResponse: Codable, Sendable {

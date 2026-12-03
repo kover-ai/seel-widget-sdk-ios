@@ -25,5 +25,10 @@ let package = Package(
                 .copy("PrivacyInfo.xcprivacy")
             ]
         ),
+        .testTarget(
+            name: "SeelWidgetTests",
+            dependencies: ["SeelWidget"],
+            path: "Tests/SeelWidgetTests"
+        ),
     ]
 )
