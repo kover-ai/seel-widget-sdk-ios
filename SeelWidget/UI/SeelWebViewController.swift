@@ -57,17 +57,10 @@ final class SeelWebViewController: UIViewController {
     }()
     
     private lazy var loadingIndicator: UIActivityIndicatorView = {
-        if #available(iOS 13.0, *) {
-            let indicator = UIActivityIndicatorView(style: .medium)
-            indicator.hidesWhenStopped = true
-            indicator.startAnimating()
-            return indicator
-        } else {
-            let indicator = UIActivityIndicatorView(style: .gray)
-            indicator.hidesWhenStopped = true
-            indicator.startAnimating()
-            return indicator
-        }
+        let indicator = UIActivityIndicatorView(style: .medium)
+        indicator.hidesWhenStopped = true
+        indicator.startAnimating()
+        return indicator
     }()
     
     public init(url: URL) {

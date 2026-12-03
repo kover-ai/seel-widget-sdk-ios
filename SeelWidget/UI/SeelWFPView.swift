@@ -226,35 +226,45 @@ extension SeelWFPView {
                 }
                 self.loading = false
                 completion(result)
-                switch result {
-                case .success(let value):
-                    let summary = "quote response => type: \(value.type ?? "nil"), status: \(value.status?.rawValue ?? "nil"), is_default_on: \(String(describing: value.isDefaultOn))"
-                    self.sdkDebugLog(summary)
-                    if let responseData = try? JSONEncoder().encode(value),
-                       let responseJSON = String(data: responseData, encoding: .utf8) {
-                        self.sdkDebugLog("quote response json => \(responseJSON)")
-                    }
-
-                    let previousType = self.quoteResponse?.type
-                    self.quoteResponse = value
-                    
-                    if value.type != previousType {
-                        self.rebuildLayout(brandType: value.type)
-                    } else {
-                        self.refreshLayout()
-                    }
-
-                    self.sdkDebugLog("ignore is_default_on for UI => server: \(String(describing: value.isDefaultOn)), current toggle: \(self.toggleIsOn)")
-                    // Keep UI toggle as-is, but still notify host about latest optedIn/quote state.
-                    _ = self.optedChanged(self.toggleIsOn)
-                case .failure(_):
-                    self.sdkDebugLog("quote request failed => \(result)")
-                    self.quoteResponse = nil
-                    self.refreshLayout()
-                    _ = self.optedChanged(false)
-                }
+                self.applyQuoteResult(result)
             }
         })
+    }
+
+    func applyQuoteResult(_ result: Result<QuotesResponse, NetworkError>) {
+        switch result {
+        case .success(let value) where value.hasUnrecognizedStatus:
+            // Unknown statuses hide the widget like a failed quote, so hosts see no new state.
+            self.sdkDebugLog("quote status not recognised, hiding widget => \(value.rawStatus ?? "nil")")
+            self.quoteResponse = nil
+            self.refreshLayout()
+            _ = self.optedChanged(false)
+        case .success(let value):
+            let summary = "quote response => type: \(value.type ?? "nil"), status: \(value.status?.rawValue ?? "nil"), is_default_on: \(String(describing: value.isDefaultOn))"
+            self.sdkDebugLog(summary)
+            if let responseData = try? JSONEncoder().encode(value),
+               let responseJSON = String(data: responseData, encoding: .utf8) {
+                self.sdkDebugLog("quote response json => \(responseJSON)")
+            }
+
+            let previousType = self.quoteResponse?.type
+            self.quoteResponse = value
+            
+            if value.type != previousType {
+                self.rebuildLayout(brandType: value.type)
+            } else {
+                self.refreshLayout()
+            }
+
+            self.sdkDebugLog("ignore is_default_on for UI => server: \(String(describing: value.isDefaultOn)), current toggle: \(self.toggleIsOn)")
+            // Keep UI toggle as-is, but still notify host about latest optedIn/quote state.
+            _ = self.optedChanged(self.toggleIsOn)
+        case .failure(_):
+            self.sdkDebugLog("quote request failed => \(result)")
+            self.quoteResponse = nil
+            self.refreshLayout()
+            _ = self.optedChanged(false)
+        }
     }
     
     func turnOnIfNeed(_ on: Bool) -> Bool {
