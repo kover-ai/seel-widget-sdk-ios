@@ -28,7 +28,7 @@ Seel Widget SDK for iOS allows merchants to integrate Seel's protection services
   s.source           = { :git => 'https://github.com/kover-ai/seel-widget-sdk-ios.git', :tag => s.version.to_s }
   # s.social_media_url = 'https://twitter.com/<TWITTER_USERNAME>'
 
-  s.ios.deployment_target = '12.0'
+  s.ios.deployment_target = '13.0'
   s.swift_versions = ['5.0']
 
   s.source_files = 'SeelWidget/**/*.swift'
@@ -50,5 +50,5 @@ Seel Widget SDK for iOS allows merchants to integrate Seel's protection services
 
   # s.public_header_files = 'Pod/Classes/**/*.h'
   # s.frameworks = 'UIKit', 'MapKit'
-  s.dependency 'SnapKit', '~> 5.6.0'
+  s.dependency 'SnapKit', '>= 5.6.0', '< 6.0'
 end

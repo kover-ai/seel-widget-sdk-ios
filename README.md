@@ -4,7 +4,7 @@
 
 ## Requirements
 
-- iOS 12.0+
+- iOS 13.0+
 - Xcode 12.0+
 - Swift 5.0+
 - CocoaPods 1.10.0+

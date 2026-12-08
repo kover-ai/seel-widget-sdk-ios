@@ -4,7 +4,7 @@ import PackageDescription
 let package = Package(
     name: "SeelWidget",
     platforms: [
-        .iOS(.v12)
+        .iOS(.v13)
     ],
     products: [
         .library(
@@ -24,6 +24,11 @@ let package = Package(
                 .process("Assets"),
                 .copy("PrivacyInfo.xcprivacy")
             ]
+        ),
+        .testTarget(
+            name: "SeelWidgetTests",
+            dependencies: ["SeelWidget"],
+            path: "Tests/SeelWidgetTests"
         ),
     ]
 )

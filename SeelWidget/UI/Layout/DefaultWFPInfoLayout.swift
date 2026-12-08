@@ -110,15 +110,10 @@ final class DefaultWFPInfoLayout: WFPInfoLayoutProvider {
             make.right.equalToSuperview().offset(-30)
             make.top.equalTo(coverageDetailsView.snp.bottom).offset(20)
         }
-        let bottomInset: CGFloat
-        if #available(iOS 13.0, *) {
-            let scene = UIApplication.shared.connectedScenes
-                .compactMap { $0 as? UIWindowScene }
-                .first(where: { $0.activationState == .foregroundActive })
-            bottomInset = scene?.windows.first(where: { $0.isKeyWindow })?.safeAreaInsets.bottom ?? 0
-        } else {
-            bottomInset = UIApplication.shared.keyWindow?.safeAreaInsets.bottom ?? 0
-        }
+        let scene = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first(where: { $0.activationState == .foregroundActive })
+        let bottomInset = scene?.windows.first(where: { $0.isKeyWindow })?.safeAreaInsets.bottom ?? 0
         coverageInfoFooter.snp.makeConstraints { make in
             make.left.equalToSuperview().offset(20)
             make.right.equalToSuperview().offset(-20)

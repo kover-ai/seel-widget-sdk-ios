@@ -106,10 +106,11 @@ final class EBTHWFPInfoLayout: WFPInfoLayoutProvider {
         headerSubtitleLabel.numberOfLines = 0
         headerContainer.addSubview(headerSubtitleLabel)
         
-        let headerHeight = max(180, UIScreen.main.bounds.height * 0.20)
+        // The full-screen modal spans the window, so 20% of it keeps the old phone size and follows iPad split view.
         headerContainer.snp.makeConstraints { make in
             make.top.left.right.equalToSuperview()
-            make.height.equalTo(headerHeight)
+            make.height.greaterThanOrEqualTo(180)
+            make.height.equalTo(view.snp.height).multipliedBy(0.20).priority(999)
         }
         backgroundImageView.snp.makeConstraints { make in
             make.edges.equalToSuperview()
