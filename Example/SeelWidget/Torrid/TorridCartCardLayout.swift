@@ -29,7 +29,7 @@ public final class TorridCartCardLayout: NSObject, WFPWidgetLayoutProvider {
         container.layer.cornerRadius = theme.cardCornerRadius
         container.clipsToBounds = true
 
-        let titleRow = UIStackView(arrangedSubviews: [iconView("shippingbox"), titleLabel, spinner])
+        let titleRow = UIStackView(arrangedSubviews: [badgeView(), titleLabel, spinner])
         titleRow.axis = .horizontal
         titleRow.spacing = 6
         titleRow.alignment = .center
@@ -155,6 +155,28 @@ public final class TorridCartCardLayout: NSObject, WFPWidgetLayoutProvider {
         label.numberOfLines = 0
         label.accessibilityIdentifier = id
         return label
+    }
+
+    private func badgeView() -> UIView {
+        let badge = UIView()
+        badge.backgroundColor = theme.colors.accent
+        badge.layer.cornerRadius = 4
+        badge.accessibilityIdentifier = "torrid.cart.badge"
+        badge.setContentHuggingPriority(.required, for: .horizontal)
+        badge.widthAnchor.constraint(equalToConstant: 20).isActive = true
+        badge.heightAnchor.constraint(equalToConstant: 20).isActive = true
+        let glyph = UIImageView(image: UIImage(systemName: "shippingbox") ?? UIImage(systemName: "cart"))
+        glyph.tintColor = .white
+        glyph.contentMode = .scaleAspectFit
+        glyph.translatesAutoresizingMaskIntoConstraints = false
+        badge.addSubview(glyph)
+        NSLayoutConstraint.activate([
+            glyph.centerXAnchor.constraint(equalTo: badge.centerXAnchor),
+            glyph.centerYAnchor.constraint(equalTo: badge.centerYAnchor),
+            glyph.widthAnchor.constraint(equalToConstant: 14),
+            glyph.heightAnchor.constraint(equalToConstant: 14),
+        ])
+        return badge
     }
 
     private func iconView(_ name: String) -> UIImageView {
