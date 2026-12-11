@@ -25,6 +25,11 @@ let package = Package(
                 .copy("PrivacyInfo.xcprivacy")
             ]
         ),
+        .target(
+            name: "ExampleTemplate",
+            dependencies: ["SeelWidget"],
+            path: "Example/SeelWidget/Torrid"
+        ),
         .testTarget(
             name: "SeelWidgetTests",
             dependencies: ["SeelWidget"],
@@ -34,6 +39,11 @@ let package = Package(
             name: "SeelWidgetPublicAPITests",
             dependencies: ["SeelWidget"],
             path: "Tests/SeelWidgetPublicAPITests"
+        ),
+        .testTarget(
+            name: "ExampleTemplateTests",
+            dependencies: ["ExampleTemplate", "SeelWidget"],
+            path: "Example/TemplateTests"
         ),
     ]
 )
