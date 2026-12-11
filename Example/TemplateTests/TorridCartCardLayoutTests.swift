@@ -67,6 +67,19 @@ final class TorridCartCardLayoutTests: XCTestCase {
         XCTAssertTrue(view.isHidden)
     }
 
+    func testDisclaimerHidesWhenTheHostTurnsItOff() throws {
+        let layout = TorridCartCardLayout()
+        let container = UIView()
+        layout.buildLayout(in: container, actions: WFPWidgetLayoutActions(
+            onInfoTapped: {}, onToggleChanged: { _ in }, onDisabledTapped: {}))
+        layout.updateLayout(in: container, data: WFPWidgetLayoutData(
+            quoteResponse: try S.quote(), loading: false, toggleStyle: .switchStyle, toggleIsOn: false,
+            normalBackgroundColor: .white, selectedBackgroundColor: .white,
+            disabledBackgroundColor: .white, showDisclaimer: false))
+
+        XCTAssertEqual(S.find(UILabel.self, id: "torrid.cart.disclaimer", in: container)?.isHidden, true)
+    }
+
     func testLoadingWithoutAQuoteShowsTheHeaderWithAnIndicator() {
         let layout = TorridCartCardLayout()
         let container = UIView()
