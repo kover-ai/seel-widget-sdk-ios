@@ -330,6 +330,17 @@ theme.buttonCornerRadius = 0
 
 The defaults keep every text and background pair at WCAG contrast 4.5:1 or better; check your own pairs if you override colours. This API is experimental and may change.
 
+`theme.checkoutPlusCopy` holds the Checkout+ button text as templates. `{price}` is the quote price, `{subtotal}` the cart amount, `{total}` their sum (added in decimal and rounded half-up to 2 places) and `{name}` the product name (`defaultProductName` when the quote has none). Amounts are formatted in the state's currency; a placeholder with no value yet, such as `{price}` while loading, renders empty and the extra spaces are collapsed. Unknown placeholders are left as typed.
+
+```swift
+theme.checkoutPlusCopy = SeelCheckoutPlusCopy(
+    primaryTitle: "CHECKOUT+ | {total}",
+    primarySubtitle: "{subtotal} + {price} {name}",
+    disabledTitle: "CHECKOUT+",
+    secondaryTitle: "CHECKOUT | {subtotal}"
+)
+```
+
 ## API Reference
 
 ### SeelWidgetSDK
