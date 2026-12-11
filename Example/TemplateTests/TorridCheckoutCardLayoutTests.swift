@@ -70,8 +70,8 @@ final class TorridCheckoutCardLayoutTests: XCTestCase {
         let action = try XCTUnwrap(body.accessibilityCustomActions?.first)
         XCTAssertEqual(action.name, "Learn more")
         let target = try XCTUnwrap(action.target as? NSObject)
-        let handled = target.perform(action.selector)?.takeUnretainedValue()
-        XCTAssertNotNil(handled)
+        // The selector returns a Bool, not an object, so the perform result must not be dereferenced.
+        _ = target.perform(action.selector)
         XCTAssertEqual(spy.infoTaps, 1)
     }
 
