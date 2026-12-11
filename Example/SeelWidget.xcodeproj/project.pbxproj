@@ -16,6 +16,14 @@
 		607FACEC1AFB9204008FA782 /* Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 607FACEB1AFB9204008FA782 /* Tests.swift */; };
 		8A2FBFF695D024BD559401D8 /* Pods_SeelWidget_Tests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E52D39573630F49946ACC3E7 /* Pods_SeelWidget_Tests.framework */; };
 		F950D35F2EA6601500A61734 /* TestDatas.swift in Sources */ = {isa = PBXBuildFile; fileRef = F950D35E2EA6601500A61734 /* TestDatas.swift */; };
+		D26EF75C16C968B78D77F928 /* TorridBagState.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C168FFB11EAF53814435B0 /* TorridBagState.swift */; };
+		944B2FBCB5D09F7EC4253D74 /* TorridBagViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE6F6D6B7439E17BD09F7510 /* TorridBagViewController.swift */; };
+		A8D04B91688C7E734A2025CB /* TorridCartCardLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53D3075B0BF4AEBF740169A7 /* TorridCartCardLayout.swift */; };
+		C520F88E55E6CD20B8CB9B70 /* TorridCheckoutCardLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67488583344A345118BC62B9 /* TorridCheckoutCardLayout.swift */; };
+		540BA80FD948771209C2A38F /* TorridCheckoutViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8FDC5CC3D8769A46C48E813 /* TorridCheckoutViewController.swift */; };
+		F2FC9268DE430E16B52AFA88 /* TorridFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD3E750F1479A1ADF3045961 /* TorridFixtures.swift */; };
+		369C6795858254E9F37C0B3F /* TorridTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A1A51B96BC80BA43410D12 /* TorridTheme.swift */; };
+		C777E9265AB55C9EFDEE904E /* TorridScreenParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AD1642495FE101A8086EC69 /* TorridScreenParts.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -49,6 +57,14 @@
 		D45EE7273B9E4982F8BE19F9 /* SeelWidget.podspec */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; name = SeelWidget.podspec; path = ../SeelWidget.podspec; sourceTree = "<group>"; };
 		E52D39573630F49946ACC3E7 /* Pods_SeelWidget_Tests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_SeelWidget_Tests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		F950D35E2EA6601500A61734 /* TestDatas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestDatas.swift; sourceTree = "<group>"; };
+		D5C168FFB11EAF53814435B0 /* TorridBagState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TorridBagState.swift; sourceTree = "<group>"; };
+		FE6F6D6B7439E17BD09F7510 /* TorridBagViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TorridBagViewController.swift; sourceTree = "<group>"; };
+		53D3075B0BF4AEBF740169A7 /* TorridCartCardLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TorridCartCardLayout.swift; sourceTree = "<group>"; };
+		67488583344A345118BC62B9 /* TorridCheckoutCardLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TorridCheckoutCardLayout.swift; sourceTree = "<group>"; };
+		D8FDC5CC3D8769A46C48E813 /* TorridCheckoutViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TorridCheckoutViewController.swift; sourceTree = "<group>"; };
+		DD3E750F1479A1ADF3045961 /* TorridFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TorridFixtures.swift; sourceTree = "<group>"; };
+		D0A1A51B96BC80BA43410D12 /* TorridTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TorridTheme.swift; sourceTree = "<group>"; };
+		5AD1642495FE101A8086EC69 /* TorridScreenParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TorridScreenParts.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -118,6 +134,7 @@
 				607FACD51AFB9204008FA782 /* AppDelegate.swift */,
 				607FACD71AFB9204008FA782 /* ViewController.swift */,
 				F950D35E2EA6601500A61734 /* TestDatas.swift */,
+				398DA7D4FECC0127A8531C4A /* Torrid */,
 				607FACD91AFB9204008FA782 /* Main.storyboard */,
 				607FACDC1AFB9204008FA782 /* Images.xcassets */,
 				607FACDE1AFB9204008FA782 /* LaunchScreen.xib */,
@@ -160,6 +177,21 @@
 				6060CA4064A484C2970B387F /* LICENSE */,
 			);
 			name = "Podspec Metadata";
+			sourceTree = "<group>";
+		};
+		398DA7D4FECC0127A8531C4A /* Torrid */ = {
+			isa = PBXGroup;
+			children = (
+				D5C168FFB11EAF53814435B0 /* TorridBagState.swift */,
+				FE6F6D6B7439E17BD09F7510 /* TorridBagViewController.swift */,
+				53D3075B0BF4AEBF740169A7 /* TorridCartCardLayout.swift */,
+				67488583344A345118BC62B9 /* TorridCheckoutCardLayout.swift */,
+				D8FDC5CC3D8769A46C48E813 /* TorridCheckoutViewController.swift */,
+				DD3E750F1479A1ADF3045961 /* TorridFixtures.swift */,
+				5AD1642495FE101A8086EC69 /* TorridScreenParts.swift */,
+				D0A1A51B96BC80BA43410D12 /* TorridTheme.swift */,
+			);
+			path = Torrid;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -343,6 +375,14 @@
 				607FACD81AFB9204008FA782 /* ViewController.swift in Sources */,
 				F950D35F2EA6601500A61734 /* TestDatas.swift in Sources */,
 				607FACD61AFB9204008FA782 /* AppDelegate.swift in Sources */,
+				D26EF75C16C968B78D77F928 /* TorridBagState.swift in Sources */,
+				944B2FBCB5D09F7EC4253D74 /* TorridBagViewController.swift in Sources */,
+				A8D04B91688C7E734A2025CB /* TorridCartCardLayout.swift in Sources */,
+				C520F88E55E6CD20B8CB9B70 /* TorridCheckoutCardLayout.swift in Sources */,
+				540BA80FD948771209C2A38F /* TorridCheckoutViewController.swift in Sources */,
+				F2FC9268DE430E16B52AFA88 /* TorridFixtures.swift in Sources */,
+				C777E9265AB55C9EFDEE904E /* TorridScreenParts.swift in Sources */,
+				369C6795858254E9F37C0B3F /* TorridTheme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -1,0 +1,124 @@
+import Foundation
+import SeelWidget
+
+public enum TorridScenario: Int, CaseIterable {
+    case shipOnly, optedIn, mixedCart, loading, error
+
+    public var title: String {
+        switch self {
+        case .shipOnly: return "Ship only"
+        case .optedIn: return "Opted in"
+        case .mixedCart: return "Mixed cart"
+        case .loading: return "Loading"
+        case .error: return "Error"
+        }
+    }
+}
+
+public struct TorridSummaryRow: Equatable {
+    public let title: String
+    public let amount: String
+}
+
+public final class TorridBagState {
+
+    // One slot is enough because only the screen on top renders; each screen rebinds it in viewWillAppear.
+    public var onChange: (() -> Void)?
+
+    public private(set) var optedIn = false { didSet { onChange?() } }
+    public private(set) var quote: QuotesResponse? { didSet { onChange?() } }
+    public private(set) var isLoading = false
+    public private(set) var isMixedCart = false
+
+    public let subtotal: Double
+    public let currency: String
+
+    public init(subtotal: Double = TorridFixtures.bagSubtotal, currency: String = "USD", quote: QuotesResponse? = nil) {
+        self.subtotal = subtotal
+        self.currency = currency
+        self.quote = quote
+    }
+
+    // The SDK opt-in callback lands here too, so an ineligible cart can never be opted in.
+    public func setOptedIn(_ value: Bool) {
+        optedIn = value && !isMixedCart
+    }
+
+    public func setLoading(_ value: Bool) {
+        isLoading = value
+        onChange?()
+    }
+
+    public func setQuote(_ value: QuotesResponse?, loading: Bool = false) {
+        isLoading = loading
+        quote = value
+    }
+
+    // Offline demo only: the live card states come from the real quote, and CI tests and screenshots
+    // cover these scenarios with the fixture quote.
+    public func apply(_ scenario: TorridScenario) {
+        let fixtureQuote = try? TorridFixtures.quote()
+        isMixedCart = scenario == .mixedCart
+        switch scenario {
+        case .shipOnly, .mixedCart:
+            optedIn = false
+            setQuote(fixtureQuote)
+        case .optedIn:
+            optedIn = true
+            setQuote(fixtureQuote)
+        case .loading:
+            setQuote(nil, loading: true)
+        case .error:
+            setQuote(nil)
+        }
+    }
+
+    // A rejected or missing quote means no price, so a stale opt-in can never reach the total.
+    public var quotePrice: Double? {
+        guard !isLoading, let quote = quote, quote.status != .rejected,
+              let price = quote.price, price.isFinite else { return nil }
+        return price
+    }
+
+    public var productName: String? { quote?.extraInfo?.widgetTitle }
+
+    private var displayName: String {
+        productName ?? TorridTheme.make().checkoutPlusCopy.defaultProductName
+    }
+
+    public var checkoutPlusState: SeelCheckoutPlusState {
+        return SeelCheckoutPlusState(
+            subtotal: subtotal, currency: currency, quotePrice: quotePrice, isLoading: isLoading,
+            productName: productName, optedIn: optedIn, isEligible: !isMixedCart,
+            ineligibleReason: isMixedCart ? TorridFixtures.mixedCartReason(productName: displayName) : nil)
+    }
+
+    public var summaryRows: [TorridSummaryRow] {
+        var rows = [TorridSummaryRow(title: "Subtotal", amount: money(subtotal))]
+        var total = decimal(subtotal)
+        if optedIn, !isMixedCart, let price = quotePrice {
+            rows.append(TorridSummaryRow(title: displayName, amount: money(price)))
+            total += decimal(price)
+        }
+        rows.append(TorridSummaryRow(title: "Estimated total", amount: money(total)))
+        return rows
+    }
+
+    // Decimal comes from the shortest decimal string so 211.87 + 1.98 is exactly 213.85.
+    private func decimal(_ value: Double) -> Decimal {
+        Decimal(string: String(value)) ?? Decimal(value)
+    }
+
+    private func money(_ value: Double) -> String {
+        money(decimal(value))
+    }
+
+    private func money(_ value: Decimal) -> String {
+        var source = value
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &source, 2, .plain)
+        return formatMoney(
+            NSDecimalNumber(decimal: rounded).doubleValue, currency: currency,
+            options: FormatMoneyOptions(showCurrency: false))
+    }
+}
