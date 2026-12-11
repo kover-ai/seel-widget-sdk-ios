@@ -78,7 +78,11 @@ enum TorridQuoteLoader {
 
     // The view starts with its toggle on, so it is aligned with the holder first or the first quote would opt in.
     static func load(_ card: SeelWFPView, state: TorridBagState, refresh: Bool) {
-        guard let request = try? TorridFixtures.request(subtotal: state.subtotal) else { return }
+        guard let request = try? TorridFixtures.request(subtotal: state.subtotal) else {
+            // A request that cannot be built must show as a failed quote, not a card stuck empty.
+            state.setQuote(nil)
+            return
+        }
         card.setToggleState(state.optedIn)
         state.setLoading(true)
         let done: (Result<QuotesResponse, NetworkError>) -> Void = { [weak state] result in

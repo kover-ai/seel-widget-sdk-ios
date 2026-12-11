@@ -13,6 +13,16 @@ final class TorridBagStateTests: XCTestCase {
 
     private func amounts(_ state: TorridBagState) -> [String] { state.summaryRows.map { $0.amount } }
 
+    func testFixtureRequestDecodesWithTheBagSubtotal() throws {
+        let request = try TorridFixtures.request(subtotal: 211.87)
+        XCTAssertEqual(request.type, "seel-wfp")
+        XCTAssertFalse(request.isDefaultOn)
+        XCTAssertEqual(request.lineItems.first?.price, 211.87)
+        XCTAssertEqual(request.lineItems.first?.finalPrice, 211.87)
+        XCTAssertEqual(request.shippingAddress.country, "US")
+        XCTAssertEqual(request.customer.email, "demo@example.com")
+    }
+
     func testShipOnlyHasNoWorryFreeRowAndTotalEqualsSubtotal() {
         let state = makeState()
         state.apply(.shipOnly)
