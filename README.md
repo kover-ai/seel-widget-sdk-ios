@@ -276,6 +276,19 @@ SeelWidgetSDK.shared.createEvents(eventRequest) { result in
 }
 ```
 
+### Theme (experimental)
+
+`SeelTheme` holds the colours, fonts and corner radii used by the Seel widgets. `SeelTheme.default` is Seel's own look; copy it and change what you need:
+
+```swift
+var theme = SeelTheme.default
+theme.colors.accent = UIColor(red: 0.8, green: 0, blue: 0.2, alpha: 1)
+theme.fonts.buttonTitle = .systemFont(ofSize: 16, weight: .semibold)
+theme.buttonCornerRadius = 0
+```
+
+The defaults keep every text and background pair at WCAG contrast 4.5:1 or better; check your own pairs if you override colours. This API is experimental and may change.
+
 ## API Reference
 
 ### SeelWidgetSDK
