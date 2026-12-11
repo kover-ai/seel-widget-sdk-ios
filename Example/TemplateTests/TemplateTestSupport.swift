@@ -62,6 +62,13 @@ enum TemplateTestSupport {
     }
 
     @MainActor
+    static func findAny<T: UIView>(_ type: T.Type, in root: UIView) -> T? {
+        if let match = root as? T { return match }
+        for sub in root.subviews { if let found = findAny(type, in: sub) { return found } }
+        return nil
+    }
+
+    @MainActor
     static func findAll<T: UIView>(_ type: T.Type, id: String, in root: UIView) -> [T] {
         var found: [T] = []
         if let match = root as? T, root.accessibilityIdentifier == id { found.append(match) }
