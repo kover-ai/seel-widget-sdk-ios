@@ -50,7 +50,7 @@ final class SeelCheckoutPlusViewTests: XCTestCase {
         var plusTaps = 0
         view.onCheckoutPlus = { plusTaps += 1 }
         XCTAssertFalse(view.primaryButton.isEnabled)
-        view.primaryButton.sendActions(for: .touchUpInside)
+        view.primaryButton.simulateTap()
         XCTAssertEqual(plusTaps, 0)
     }
 
@@ -61,7 +61,7 @@ final class SeelCheckoutPlusViewTests: XCTestCase {
         XCTAssertFalse(view.primaryButton.isHidden)
         XCTAssertTrue(view.spinner.isAnimating)
         XCTAssertFalse(view.spinner.isHidden)
-        view.primaryButton.sendActions(for: .touchUpInside)
+        view.primaryButton.simulateTap()
         XCTAssertEqual(plusTaps, 0)
         XCTAssertEqual(view.primaryButton.accessibilityValue, "Loading")
         XCTAssertEqual(view.primaryButton.accessibilityLabel, "CHECKOUT+")
@@ -73,7 +73,7 @@ final class SeelCheckoutPlusViewTests: XCTestCase {
         var checkoutTaps = 0
         view.onCheckoutPlus = { plusTaps += 1 }
         view.onCheckout = { checkoutTaps += 1 }
-        view.primaryButton.sendActions(for: .touchUpInside)
+        view.primaryButton.simulateTap()
         XCTAssertEqual(plusTaps, 1)
         XCTAssertEqual(checkoutTaps, 0)
         XCTAssertFalse(view.spinner.isAnimating)
@@ -91,7 +91,7 @@ final class SeelCheckoutPlusViewTests: XCTestCase {
             var taps = 0
             view.onCheckout = { taps += 1 }
             XCTAssertTrue(view.secondaryButton.isEnabled)
-            view.secondaryButton.sendActions(for: .touchUpInside)
+            view.secondaryButton.simulateTap()
             XCTAssertEqual(taps, 1)
         }
     }
