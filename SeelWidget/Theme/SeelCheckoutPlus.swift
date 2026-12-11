@@ -104,7 +104,12 @@ enum SeelCheckoutPlusLabels {
 
     private static func money(_ amount: Decimal, currency: String) -> String {
         // Already at 2 places, so the formatter's own half-even rounding has nothing left to round.
-        formatMoney(NSDecimalNumber(decimal: amount).doubleValue, currency: currency)
+        // Labels show "$213.85", not the widget's "$213.85 USD", so the code suffix is off.
+        formatMoney(
+            NSDecimalNumber(decimal: amount).doubleValue,
+            currency: currency,
+            options: FormatMoneyOptions(showCurrency: false)
+        )
     }
 
     // Decimal comes from the shortest decimal string, never the binary Double, so 2.675 stays 2.675.
