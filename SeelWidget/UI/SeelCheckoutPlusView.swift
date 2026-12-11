@@ -43,6 +43,14 @@ public final class SeelCheckoutPlusView: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
+    // CGColor borders do not follow trait changes, so a dynamic theme colour would go stale.
+    public override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
+            render()
+        }
+    }
+
     private func setup() {
         let stack = UIStackView(arrangedSubviews: [primaryButton, secondaryButton])
         stack.axis = .vertical
