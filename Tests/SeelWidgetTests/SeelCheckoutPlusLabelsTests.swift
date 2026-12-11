@@ -89,8 +89,28 @@ final class SeelCheckoutPlusLabelsTests: XCTestCase {
     }
 
     func testRoundingSumsInDecimalNotBinary() {
+        // A Double sum gives 0.01499..., which rounds to $0.01.
         let copy = SeelCheckoutPlusCopy(primaryTitle: "{total}")
-        XCTAssertEqual(resolve(state(subtotal: 0.1, price: 0.2), copy).primaryTitle, "$0.30")
+        XCTAssertEqual(resolve(state(subtotal: 0.001, price: 0.014), copy).primaryTitle, "$0.02")
+    }
+
+    func testNonFiniteQuotePriceIsTreatedAsNoQuote() {
+        let r = resolve(state(price: .nan))
+        XCTAssertFalse(r.primaryVisible)
+        XCTAssertEqual(r.secondaryTitle, "CHECKOUT | $211.87")
+        XCTAssertFalse(resolve(state(price: .infinity)).primaryVisible)
+    }
+
+    func testNonFiniteSubtotalRendersEmptyAmounts() {
+        let r = resolve(state(subtotal: .nan))
+        XCTAssertEqual(r.secondaryTitle, "CHECKOUT |")
+        XCTAssertEqual(r.primaryTitle, "CHECKOUT+ |")
+        XCTAssertEqual(r.primarySubtitle, "+ $1.98 Worry-Free Purchase®")
+    }
+
+    func testOnlySpacesAreCollapsedAndStripped() {
+        let copy = SeelCheckoutPlusCopy(primaryTitle: " \tA   B\n ")
+        XCTAssertEqual(resolve(state(), copy).primaryTitle, "\tA B\n")
     }
 
     func testRoundingIsHalfUpNotHalfEven() {
