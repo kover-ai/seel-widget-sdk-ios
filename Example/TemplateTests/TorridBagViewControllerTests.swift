@@ -8,20 +8,24 @@ final class TorridBagViewControllerTests: XCTestCase {
 
     private typealias S = TemplateTestSupport
 
-    private func loadedBag(_ state: TorridBagState, navigations: @escaping (TorridBagState) -> Void) -> (TorridBagViewController, SeelCheckoutPlusView) {
-        let bag = TorridBagViewController(state: state)
-        bag.navigate = navigations
+    private func loadedBag(_ state: TorridBagState = TorridBagState(), navigate: @escaping (TorridBagState) -> Void = { _ in }) throws -> (TorridBagViewController, SeelCheckoutPlusView, SeelWFPView) {
+        let bag = TorridBagViewController(state: state, loadsQuote: false)
+        bag.navigate = navigate
         bag.loadViewIfNeeded()
         bag.viewWillAppear(false)
-        let plus = S.findAny(SeelCheckoutPlusView.self, in: bag.view)
-        return (bag, plus!)
+        let plus = try XCTUnwrap(S.findAny(SeelCheckoutPlusView.self, in: bag.view))
+        let card = try XCTUnwrap(S.findAny(SeelWFPView.self, in: bag.view))
+        return (bag, plus, card)
+    }
+
+    private func amounts(_ view: UIView, count: Int) -> [String] {
+        (0..<count).compactMap { S.find(UILabel.self, id: "torrid.summary.\($0)", in: view)?.text }
     }
 
     func testCheckoutPlusTapOptsInAndNavigatesOnce() throws {
-        let state = TorridBagState()
+        let state = TorridBagState(quote: try S.quote())
         var navigations = 0
-        let (_, plus) = loadedBag(state) { _ in navigations += 1 }
-        XCTAssertFalse(state.optedIn)
+        let (_, plus, _) = try loadedBag(state) { _ in navigations += 1 }
 
         plus.primaryButton.simulateTap()
         XCTAssertTrue(state.optedIn)
@@ -29,40 +33,70 @@ final class TorridBagViewControllerTests: XCTestCase {
     }
 
     func testCheckoutTapOptsOutAndNavigatesOnce() throws {
-        let state = TorridBagState()
-        state.apply(.optedIn)
+        let state = TorridBagState(quote: try S.quote())
+        state.setOptedIn(true)
         var navigations = 0
-        let (_, plus) = loadedBag(state) { _ in navigations += 1 }
+        let (_, plus, _) = try loadedBag(state) { _ in navigations += 1 }
 
         plus.secondaryButton.simulateTap()
         XCTAssertFalse(state.optedIn)
         XCTAssertEqual(navigations, 1)
     }
 
-    func testBagShowsTheWorryFreeRowOnlyAfterOptIn() throws {
+    func testRealQuoteReachesTheHolderThroughTheSdkCallback() throws {
         let state = TorridBagState()
-        let (bag, _) = loadedBag(state) { _ in }
-        func summaryAmounts() -> [String] {
-            (0..<3).compactMap { S.find(UILabel.self, id: "torrid.summary.\($0)", in: bag.view)?.text }
-        }
-        XCTAssertEqual(summaryAmounts(), ["$211.87", "$211.87"])
         state.setOptedIn(true)
-        XCTAssertEqual(summaryAmounts(), ["$211.87", "$1.98", "$213.85"])
+        let (bag, _, card) = try loadedBag(state)
+        XCTAssertEqual(amounts(bag.view, count: 3), ["$211.87", "$211.87"])
+
+        card.applyQuoteResult(.success(try S.quote()))
+        XCTAssertTrue(state.optedIn)
+        XCTAssertEqual(state.quotePrice, 1.98)
+        XCTAssertEqual(amounts(bag.view, count: 3), ["$211.87", "$1.98", "$213.85"])
+    }
+
+    func testQuoteFailureAfterOptInDropsTheRowThroughTheSdkCallback() throws {
+        let state = TorridBagState()
+        state.setOptedIn(true)
+        let (bag, plus, card) = try loadedBag(state)
+        card.applyQuoteResult(.success(try S.quote()))
+        card.applyQuoteResult(.failure(.cancelled))
+
+        XCTAssertNil(state.quote)
+        XCTAssertFalse(state.optedIn)
+        XCTAssertEqual(amounts(bag.view, count: 3), ["$211.87", "$211.87"])
+        XCTAssertTrue(plus.primaryButton.isHidden)
+    }
+
+    func testLearnMoreWithAQuotePresentsTheInfoScreen() throws {
+        let state = TorridBagState()
+        let (bag, _, card) = try loadedBag(state)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = bag
+        window.makeKeyAndVisible()
+        card.applyQuoteResult(.success(try S.quote()))
+        S.layOut(card)
+
+        let learnMore = try XCTUnwrap(S.find(UIButton.self, id: "torrid.cart.learnMore", in: card))
+        learnMore.simulateTap()
+        XCTAssertNotNil(bag.presentedViewController)
     }
 
     func testCheckoutCheckboxWritesBackToTheHolderAndFlipsTheTotal() throws {
-        let state = TorridBagState()
-        let checkout = TorridCheckoutViewController(state: state)
+        let state = TorridBagState(quote: try S.quote())
+        let checkout = TorridCheckoutViewController(state: state, loadsQuote: false)
         checkout.loadViewIfNeeded()
         checkout.viewWillAppear(false)
+        let card = try XCTUnwrap(S.findAny(SeelWFPView.self, in: checkout.view))
+        card.applyQuoteResult(.success(try S.quote()))
         let checkbox = try XCTUnwrap(S.find(UIButton.self, id: "torrid.checkout.checkbox", in: checkout.view))
 
         checkbox.simulateTap()
         XCTAssertTrue(state.optedIn)
-        XCTAssertEqual(S.find(UILabel.self, id: "torrid.summary.2", in: checkout.view)?.text, "$213.85")
+        XCTAssertEqual(amounts(checkout.view, count: 3), ["$211.87", "$1.98", "$213.85"])
 
         checkbox.simulateTap()
         XCTAssertFalse(state.optedIn)
-        XCTAssertNil(S.find(UILabel.self, id: "torrid.summary.2", in: checkout.view))
+        XCTAssertEqual(amounts(checkout.view, count: 3), ["$211.87", "$211.87"])
     }
 }

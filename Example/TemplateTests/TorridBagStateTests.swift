@@ -7,32 +7,28 @@ final class TorridBagStateTests: XCTestCase {
 
     private typealias S = TemplateTestSupport
 
+    private func makeState(subtotal: Double = TorridFixtures.bagSubtotal) -> TorridBagState {
+        TorridBagState(subtotal: subtotal, quote: try? TorridFixtures.quote())
+    }
+
     private func amounts(_ state: TorridBagState) -> [String] { state.summaryRows.map { $0.amount } }
 
     func testShipOnlyHasNoWorryFreeRowAndTotalEqualsSubtotal() {
-        let state = TorridBagState()
+        let state = makeState()
         state.apply(.shipOnly)
         XCTAssertEqual(state.summaryRows.map { $0.title }, ["Subtotal", "Estimated total"])
         XCTAssertEqual(amounts(state), ["$211.87", "$211.87"])
     }
 
-    func testCheckoutPlusTapOptsInAndCheckoutTapOptsOut() {
-        let state = TorridBagState()
-        state.setOptedIn(true)
-        XCTAssertTrue(state.optedIn)
-        state.setOptedIn(false)
-        XCTAssertFalse(state.optedIn)
-    }
-
-    func testOptedInAddsTheRowAndSumsInDecimal() {
-        let state = TorridBagState()
+    func testOptedInAddsTheRowAndTheTotalIncludesIt() {
+        let state = makeState()
         state.apply(.optedIn)
         XCTAssertEqual(state.summaryRows.map { $0.title }, ["Subtotal", "Worry-Free Purchase®", "Estimated total"])
         XCTAssertEqual(amounts(state), ["$211.87", "$1.98", "$213.85"])
     }
 
     func testTorridStringsComeFromTheSameState() {
-        let state = TorridBagState()
+        let state = makeState()
         let plus = SeelCheckoutPlusView()
         plus.theme = TorridTheme.make()
         plus.state = state.checkoutPlusState
@@ -43,7 +39,7 @@ final class TorridBagStateTests: XCTestCase {
     }
 
     func testQuoteErrorAfterOptInDropsTheRowTotalAndCheckoutPlus() {
-        let state = TorridBagState()
+        let state = makeState()
         state.apply(.optedIn)
         state.apply(.error)
         XCTAssertTrue(state.optedIn)
@@ -54,7 +50,7 @@ final class TorridBagStateTests: XCTestCase {
     }
 
     func testRejectedQuoteAfterOptInDropsTheRowTotalAndCheckoutPlus() throws {
-        let state = TorridBagState()
+        let state = makeState()
         state.apply(.optedIn)
         state.setQuote(try S.quote(status: "rejected"))
         XCTAssertNil(state.quotePrice)
@@ -65,7 +61,7 @@ final class TorridBagStateTests: XCTestCase {
     }
 
     func testMixedCartDisablesCheckoutPlusWithTheHostReason() {
-        let state = TorridBagState()
+        let state = makeState()
         state.apply(.mixedCart)
         let plusState = state.checkoutPlusState
         XCTAssertFalse(plusState.isEligible)
@@ -77,7 +73,7 @@ final class TorridBagStateTests: XCTestCase {
     }
 
     func testLoadingShowsNoPriceAndNoRow() {
-        let state = TorridBagState()
+        let state = makeState()
         state.setOptedIn(true)
         state.apply(.loading)
         XCTAssertNil(state.quotePrice)
@@ -86,10 +82,31 @@ final class TorridBagStateTests: XCTestCase {
     }
 
     func testChangesNotifyTheScreen() {
-        let state = TorridBagState()
+        let state = makeState()
         var calls = 0
         state.onChange = { calls += 1 }
         state.setOptedIn(true)
         XCTAssertGreaterThan(calls, 0)
+    }
+
+    func testNoQuoteMeansNoPriceByDefault() {
+        let state = TorridBagState()
+        XCTAssertNil(state.quote)
+        XCTAssertNil(state.quotePrice)
+    }
+
+    func testMixedCartCannotBeOptedInEvenThroughTheSetter() {
+        let state = makeState()
+        state.apply(.mixedCart)
+        state.setOptedIn(true)
+        XCTAssertFalse(state.optedIn)
+        XCTAssertEqual(state.summaryRows.count, 2)
+    }
+
+    // 1.005 is a tie that a Double path renders as $1.00; the Decimal recipe rounds it half up to $1.01.
+    func testAmountsRoundHalfUpFromTheDecimalString() {
+        let state = makeState(subtotal: 1.005)
+        XCTAssertEqual(amounts(state).first, "$1.01")
+        XCTAssertNotEqual(amounts(state).first, formatMoney(1.005, currency: "USD", options: FormatMoneyOptions(showCurrency: false)))
     }
 }

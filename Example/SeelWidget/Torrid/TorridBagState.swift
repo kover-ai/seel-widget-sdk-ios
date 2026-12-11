@@ -22,6 +22,7 @@ public struct TorridSummaryRow: Equatable {
 
 public final class TorridBagState {
 
+    // One slot is enough because only the screen on top renders; each screen rebinds it in viewWillAppear.
     public var onChange: (() -> Void)?
 
     public private(set) var optedIn = false { didSet { onChange?() } }
@@ -31,21 +32,21 @@ public final class TorridBagState {
 
     public let subtotal: Double
     public let currency: String
-    private let fixtureQuote: QuotesResponse?
 
-    public init(
-        subtotal: Double = TorridFixtures.bagSubtotal,
-        currency: String = "USD",
-        quote: QuotesResponse? = try? TorridFixtures.quote()
-    ) {
+    public init(subtotal: Double = TorridFixtures.bagSubtotal, currency: String = "USD", quote: QuotesResponse? = nil) {
         self.subtotal = subtotal
         self.currency = currency
-        self.fixtureQuote = quote
         self.quote = quote
     }
 
+    // The SDK opt-in callback lands here too, so an ineligible cart can never be opted in.
     public func setOptedIn(_ value: Bool) {
-        optedIn = value
+        optedIn = value && !isMixedCart
+    }
+
+    public func setLoading(_ value: Bool) {
+        isLoading = value
+        onChange?()
     }
 
     public func setQuote(_ value: QuotesResponse?, loading: Bool = false) {
@@ -53,7 +54,10 @@ public final class TorridBagState {
         quote = value
     }
 
+    // Offline demo only: the live card states come from the real quote, and CI tests and screenshots
+    // cover these scenarios with the fixture quote.
     public func apply(_ scenario: TorridScenario) {
+        let fixtureQuote = try? TorridFixtures.quote()
         isMixedCart = scenario == .mixedCart
         switch scenario {
         case .shipOnly, .mixedCart:
