@@ -1,27 +1,57 @@
 import UIKit
 
-/// Data model passed to widget layout providers for rendering.
-struct WFPWidgetLayoutData {
-    let quoteResponse: QuotesResponse?
-    let loading: Bool
-    let toggleStyle: ToggleStyle
-    let toggleIsOn: Bool
-    let normalBackgroundColor: UIColor
-    let selectedBackgroundColor: UIColor
-    let disabledBackgroundColor: UIColor
-    let showDisclaimer: Bool
+/// Data passed to widget layout providers for rendering (experimental public API).
+public struct WFPWidgetLayoutData {
+    public let quoteResponse: QuotesResponse?
+    public let loading: Bool
+    public let toggleStyle: ToggleStyle
+    public let toggleIsOn: Bool
+    public let normalBackgroundColor: UIColor
+    public let selectedBackgroundColor: UIColor
+    public let disabledBackgroundColor: UIColor
+    public let showDisclaimer: Bool
+
+    public init(
+        quoteResponse: QuotesResponse?,
+        loading: Bool,
+        toggleStyle: ToggleStyle,
+        toggleIsOn: Bool,
+        normalBackgroundColor: UIColor,
+        selectedBackgroundColor: UIColor,
+        disabledBackgroundColor: UIColor,
+        showDisclaimer: Bool
+    ) {
+        self.quoteResponse = quoteResponse
+        self.loading = loading
+        self.toggleStyle = toggleStyle
+        self.toggleIsOn = toggleIsOn
+        self.normalBackgroundColor = normalBackgroundColor
+        self.selectedBackgroundColor = selectedBackgroundColor
+        self.disabledBackgroundColor = disabledBackgroundColor
+        self.showDisclaimer = showDisclaimer
+    }
 }
 
-/// Callbacks the widget layout can trigger back to SeelWFPView.
-struct WFPWidgetLayoutActions {
-    let onInfoTapped: () -> Void
-    let onToggleChanged: (_ isOn: Bool) -> Void
-    let onDisabledTapped: () -> Void
+/// Callbacks a widget layout triggers back to SeelWFPView (experimental public API).
+public struct WFPWidgetLayoutActions {
+    public let onInfoTapped: () -> Void
+    public let onToggleChanged: (_ isOn: Bool) -> Void
+    public let onDisabledTapped: () -> Void
+
+    public init(
+        onInfoTapped: @escaping () -> Void,
+        onToggleChanged: @escaping (_ isOn: Bool) -> Void,
+        onDisabledTapped: @escaping () -> Void
+    ) {
+        self.onInfoTapped = onInfoTapped
+        self.onToggleChanged = onToggleChanged
+        self.onDisabledTapped = onDisabledTapped
+    }
 }
 
-/// Protocol that defines how the WFP widget builds its UI.
-/// Each brand type can provide a different implementation.
-protocol WFPWidgetLayoutProvider {
+/// Defines how the WFP widget builds its UI (experimental public API; may change).
+/// Class-bound so SeelWFPView can compare providers by identity.
+public protocol WFPWidgetLayoutProvider: AnyObject {
 
     /// Default value for showDisclaimer when the host has not explicitly set it.
     var defaultShowDisclaimer: Bool { get }

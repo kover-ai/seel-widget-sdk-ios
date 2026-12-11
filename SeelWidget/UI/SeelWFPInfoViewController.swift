@@ -14,9 +14,12 @@ final class SeelWFPInfoViewController: UIViewController {
     
     private let brandType: String?
     
-    public init(quoteResponse: QuotesResponse?, brandType: String? = nil) {
+    private let customLayoutProvider: WFPInfoLayoutProvider?
+    
+    public init(quoteResponse: QuotesResponse?, brandType: String? = nil, layoutProvider: WFPInfoLayoutProvider? = nil) {
         self.quoteResponse = quoteResponse
         self.brandType = brandType
+        self.customLayoutProvider = layoutProvider
         super.init(nibName: nil, bundle: nil)
     }
     
@@ -27,7 +30,7 @@ final class SeelWFPInfoViewController: UIViewController {
     public override func viewDidLoad() {
         super.viewDidLoad()
         
-        let layoutProvider = WFPInfoLayoutFactory.provider(for: brandType)
+        let layoutProvider = customLayoutProvider ?? WFPInfoLayoutFactory.provider(for: brandType)
         let actions = WFPInfoLayoutActions(
             onClose: { [weak self] in self?.dismiss(animated: true) },
             onOptIn: { [weak self] in self?.optedInClicked?() },

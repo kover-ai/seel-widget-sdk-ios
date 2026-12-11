@@ -1,11 +1,10 @@
 import UIKit
 import ObjectiveC
 
-/// Protocol that defines how the WFP info modal builds its UI.
-/// Each brand type can provide a different implementation.
-protocol WFPInfoLayoutProvider {
+/// Defines how the WFP info modal builds its UI (experimental public API; may change).
+public protocol WFPInfoLayoutProvider {
     var preferredPresentationStyle: UIModalPresentationStyle { get }
-    
+
     func buildLayout(
         in viewController: UIViewController,
         quoteResponse: QuotesResponse?,
@@ -13,16 +12,31 @@ protocol WFPInfoLayoutProvider {
     )
 }
 
-extension WFPInfoLayoutProvider {
+public extension WFPInfoLayoutProvider {
     var preferredPresentationStyle: UIModalPresentationStyle { .overFullScreen }
 }
 
-struct WFPInfoLayoutActions {
-    let onClose: () -> Void
-    let onOptIn: () -> Void
-    let onNoNeed: () -> Void
-    let onPrivacyPolicy: () -> Void
-    let onTerms: () -> Void
+/// Callbacks an info layout triggers back to the SDK (experimental public API).
+public struct WFPInfoLayoutActions {
+    public let onClose: () -> Void
+    public let onOptIn: () -> Void
+    public let onNoNeed: () -> Void
+    public let onPrivacyPolicy: () -> Void
+    public let onTerms: () -> Void
+
+    public init(
+        onClose: @escaping () -> Void,
+        onOptIn: @escaping () -> Void,
+        onNoNeed: @escaping () -> Void,
+        onPrivacyPolicy: @escaping () -> Void,
+        onTerms: @escaping () -> Void
+    ) {
+        self.onClose = onClose
+        self.onOptIn = onOptIn
+        self.onNoNeed = onNoNeed
+        self.onPrivacyPolicy = onPrivacyPolicy
+        self.onTerms = onTerms
+    }
 }
 
 /// Bridges a closure to UIButton's target-action pattern (iOS 12+ compatible).

@@ -55,6 +55,18 @@ public final class SeelWFPView: UIView {
         }
     }
     
+    /// Experimental: replaces the built-in widget layout; a quote type change no longer swaps it.
+    /// Assign the same instance again or nil while unset and nothing rebuilds.
+    public var customLayoutProvider: WFPWidgetLayoutProvider? {
+        didSet {
+            if customLayoutProvider === oldValue { return }
+            rebuildLayout(brandType: quoteResponse?.type)
+        }
+    }
+
+    /// Experimental: replaces the built-in info screen layout and its presentation style.
+    public var customInfoLayoutProvider: WFPInfoLayoutProvider?
+
     private var loading: Bool = false
     private var quoteResponse: QuotesResponse?
     private var toggleIsOn: Bool = true
@@ -80,7 +92,7 @@ public final class SeelWFPView: UIView {
     private func rebuildLayout(brandType: String?) {
         subviews.forEach { $0.removeFromSuperview() }
         
-        let provider = WFPWidgetLayoutFactory.provider(for: brandType)
+        let provider = customLayoutProvider ?? WFPWidgetLayoutFactory.provider(for: brandType)
         self.layoutProvider = provider
         
         provider.buildLayout(in: self, actions: WFPWidgetLayoutActions(
@@ -140,9 +152,7 @@ extension SeelWFPView {
         if let viewController = self.parentViewController,
            quoteResponse != nil
         {
-            let infoViewController = SeelWFPInfoViewController(quoteResponse: quoteResponse, brandType: quoteResponse?.type)
-            let layoutProvider = WFPInfoLayoutFactory.provider(for: quoteResponse?.type)
-            infoViewController.modalPresentationStyle = layoutProvider.preferredPresentationStyle
+            let infoViewController = makeInfoViewController()
             infoViewController.optedInClicked = { [weak self, weak infoViewController] in
                 self?.updateLocalOptedIn(true)
                 _ = self?.turnOnIfNeed(true)
@@ -174,6 +184,17 @@ extension SeelWFPView {
         }
     }
     
+    func makeInfoViewController() -> SeelWFPInfoViewController {
+        let infoViewController = SeelWFPInfoViewController(
+            quoteResponse: quoteResponse,
+            brandType: quoteResponse?.type,
+            layoutProvider: customInfoLayoutProvider
+        )
+        let provider = customInfoLayoutProvider ?? WFPInfoLayoutFactory.provider(for: quoteResponse?.type)
+        infoViewController.modalPresentationStyle = provider.preferredPresentationStyle
+        return infoViewController
+    }
+
     func showDisabledTooltip() {
         guard let window = self.window else { return }
         SeelTooltipView.show(in: window, anchorView: self, quoteResponse: quoteResponse)
@@ -250,7 +271,7 @@ extension SeelWFPView {
             let previousType = self.quoteResponse?.type
             self.quoteResponse = value
             
-            if value.type != previousType {
+            if value.type != previousType && self.customLayoutProvider == nil {
                 self.rebuildLayout(brandType: value.type)
             } else {
                 self.refreshLayout()

@@ -30,5 +30,10 @@ let package = Package(
             dependencies: ["SeelWidget"],
             path: "Tests/SeelWidgetTests"
         ),
+        .testTarget(
+            name: "SeelWidgetPublicAPITests",
+            dependencies: ["SeelWidget"],
+            path: "Tests/SeelWidgetPublicAPITests"
+        ),
     ]
 )
