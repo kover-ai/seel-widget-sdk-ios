@@ -16,4 +16,8 @@ public enum TorridFixtures {
     public static func quote() throws -> QuotesResponse {
         try JSONDecoder().decode(QuotesResponse.self, from: Data(quoteJSON.utf8))
     }
+
+    public static func mixedCartReason(productName: String) -> String {
+        "\(productName) is only available when all items ship to your home."
+    }
 }
