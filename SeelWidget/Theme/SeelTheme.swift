@@ -38,12 +38,14 @@ public struct SeelTheme {
     public var fonts: Fonts
     public var buttonCornerRadius: CGFloat
     public var cardCornerRadius: CGFloat
+    public var checkoutPlusCopy: SeelCheckoutPlusCopy
 
     public init() {
         colors = Colors()
         fonts = Fonts()
         buttonCornerRadius = 4
         cardCornerRadius = 8
+        checkoutPlusCopy = SeelCheckoutPlusCopy()
     }
 
     public static var `default`: SeelTheme { SeelTheme() }
