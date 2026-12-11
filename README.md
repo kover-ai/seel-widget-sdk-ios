@@ -258,6 +258,21 @@ wfpView.customInfoLayoutProvider = MyInfoLayout()
 - Assigning the same instance again, or `nil` while none is set, does nothing.
 - `customInfoLayoutProvider` controls the layout and `preferredPresentationStyle` of the info screen.
 
+### Checkout+ view (experimental)
+
+`SeelCheckoutPlusView` shows a Checkout+ button above a plain Checkout button. The host owns opt-in and navigation: the view only reflects `state` and reports taps.
+
+```swift
+let view = SeelCheckoutPlusView(theme: .default)
+view.state = SeelCheckoutPlusState(
+    subtotal: 211.87, currency: "USD", quotePrice: 1.98,
+    productName: "Worry-Free Purchase®", optedIn: false)
+view.onCheckoutPlus = { /* opt in, then go to checkout */ }
+view.onCheckout = { /* opt out, then go to checkout */ }
+```
+
+Checkout+ hides when there is no usable quote, shows a spinner while `isLoading`, and is disabled (taps ignored) when `isEligible` is false; plain Checkout always works. Each button is at least 44pt tall. Button text comes from `theme.checkoutPlusCopy`. This API is experimental and may change.
+
 ### SeelPDPBannerView Component
 
 The `SeelPDPBannerView` displays a lightweight banner on the Product Detail Page (e.g. "Worry-Free Purchase® available with seel").
