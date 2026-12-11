@@ -217,6 +217,36 @@ wfpView.optedIn = { optedIn, quote in
 }
 ```
 
+#### Custom layouts (experimental)
+
+Experimental API, may change. Host apps can replace the widget and info screen layouts by conforming to `WFPWidgetLayoutProvider` and `WFPInfoLayoutProvider`.
+
+```swift
+final class MyWidgetLayout: WFPWidgetLayoutProvider {
+    var defaultShowDisclaimer: Bool { false }
+    private let label = UILabel()
+
+    func buildLayout(in container: UIView, actions: WFPWidgetLayoutActions) {
+        container.addSubview(label)
+        label.frame = container.bounds
+        label.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    }
+
+    func updateLayout(in container: UIView, data: WFPWidgetLayoutData) {
+        label.text = data.quoteResponse.map { "Protect for \($0.price ?? 0)" }
+        label.isHidden = data.quoteResponse == nil
+    }
+}
+
+let layout = MyWidgetLayout()   // keep a reference, providers are compared by identity
+wfpView.customLayoutProvider = layout
+wfpView.customInfoLayoutProvider = MyInfoLayout()
+```
+
+- A custom widget provider stays in place when the quote `type` changes. Setting `customLayoutProvider = nil` rebuilds the built-in layout for the current quote type.
+- Assigning the same instance again, or `nil` while none is set, does nothing.
+- `customInfoLayoutProvider` controls the layout and `preferredPresentationStyle` of the info screen.
+
 ### SeelPDPBannerView Component
 
 The `SeelPDPBannerView` displays a lightweight banner on the Product Detail Page (e.g. "Worry-Free Purchase® available with seel").
