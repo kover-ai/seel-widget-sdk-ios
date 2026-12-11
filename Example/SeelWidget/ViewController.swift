@@ -161,6 +161,18 @@ class ViewController: UIViewController {
         return button
     }()
     
+    private lazy var torridButton: UIButton = {
+        let button = UIButton(type: .custom)
+        button.setTitle("Torrid template", for: .normal)
+        button.addTarget(self, action: #selector(openTorridTemplate), for: .touchUpInside)
+        button.backgroundColor = .black
+        button.setTitleColor(.white, for: .normal)
+        button.titleLabel?.font = .systemFont(ofSize: 16, weight: .semibold)
+        button.contentEdgeInsets = UIEdgeInsets(top: 10, left: 16, bottom: 10, right: 16)
+        button.layer.cornerRadius = 8
+        return button
+    }()
+
     private lazy var dividingLine: UIView = {
         let line = UIView(frame: .zero)
         line.backgroundColor = .black
@@ -442,6 +454,12 @@ class ViewController: UIViewController {
         }
         
         
+        view.addSubview(torridButton)
+        torridButton.snp.makeConstraints { make in
+            make.bottom.equalTo(view.safeAreaLayoutGuide).offset(-16)
+            make.left.equalTo(wfpView)
+        }
+
         wfpView.optedIn = { [weak self] optedIn, quote in
             print("optedIn:\(optedIn) price:\(quote?.price ?? 0)")
             self?.updateViews()
@@ -487,6 +505,10 @@ class ViewController: UIViewController {
         updateViews()
     }
     
+    @objc private func openTorridTemplate() {
+        present(UINavigationController(rootViewController: TorridBagViewController()), animated: true)
+    }
+
     @objc func cleanOptedIn() {
         SeelWFPView.cleanLocalOpted()
         updateViews()
