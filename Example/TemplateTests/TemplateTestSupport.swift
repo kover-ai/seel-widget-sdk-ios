@@ -76,6 +76,14 @@ enum TemplateTestSupport {
         return found
     }
 
+    @MainActor
+    static func findAll<T: UIView>(_ type: T.Type, in root: UIView) -> [T] {
+        var found: [T] = []
+        if let match = root as? T { found.append(match) }
+        for sub in root.subviews { found += findAll(type, in: sub) }
+        return found
+    }
+
     static func luminance(_ color: UIColor) -> Double {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         color.getRed(&r, green: &g, blue: &b, alpha: &a)

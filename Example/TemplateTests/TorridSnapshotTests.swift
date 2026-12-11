@@ -22,7 +22,8 @@ final class TorridSnapshotTests: XCTestCase {
     }
 
     // The Torrid theme lives in ExampleTemplate, which SeelWidgetTests cannot see, so these views are rendered here.
-    private func snapshotPlus(_ name: String, _ state: SeelCheckoutPlusState) {
+    @discardableResult
+    private func snapshotPlus(_ name: String, _ state: SeelCheckoutPlusState) -> SeelCheckoutPlusView {
         let plus = SeelCheckoutPlusView(theme: TorridTheme.make())
         plus.state = state
         let host = UIView()
@@ -41,6 +42,7 @@ final class TorridSnapshotTests: XCTestCase {
             verticalFittingPriority: .fittingSizeLevel)
         host.frame = CGRect(x: 0, y: 0, width: 390, height: fitted.height)
         TemplateSnapshotLog.emit(name: name, view: host)
+        return plus
     }
 
     // Sized to the scroll content so the PNG shows the whole screen; the demo scenario picker is not part of the design.
@@ -94,7 +96,9 @@ final class TorridSnapshotTests: XCTestCase {
     }
 
     func testSnapshotCheckoutPlusTorridLoading() {
-        snapshotPlus("checkout-plus-torrid-loading", plusState(price: nil, loading: true))
+        let plus = snapshotPlus("checkout-plus-torrid-loading", plusState(price: nil, loading: true))
+        // An unwindowed spinner may not draw into the PNG, so the loading state is asserted directly.
+        XCTAssertTrue(plus.spinner.isAnimating)
     }
 
     func testSnapshotCheckoutPlusTorridNoQuote() {
