@@ -162,6 +162,17 @@ final class SeelCheckoutPlusViewTests: XCTestCase {
         XCTAssertEqual(secondaryTitleLabel(view)?.textColor, colors.primaryButtonText)
     }
 
+    func testSecondaryColoursFollowTheStateBothWaysOnOneView() {
+        let colors = SeelTheme.default.colors
+        let view = makeView(makeState())
+        view.state = makeState(eligible: false, reason: "Only when all items ship")
+        XCTAssertEqual(view.secondaryButton.backgroundColor, colors.primaryButtonBackground)
+        view.state = makeState()
+        XCTAssertEqual(view.secondaryButton.backgroundColor, colors.secondaryButtonBackground)
+        XCTAssertEqual(view.secondaryButton.layer.borderColor, colors.secondaryButtonBorder.cgColor)
+        XCTAssertEqual(secondaryTitleLabel(view)?.textColor, colors.secondaryButtonText)
+    }
+
     func testSecondaryKeepsSecondaryColoursWhileLoadingAndWhenEnabled() {
         let colors = SeelTheme.default.colors
         for state in [makeState(price: nil, loading: true), makeState()] {
