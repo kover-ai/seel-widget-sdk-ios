@@ -2,6 +2,7 @@ import XCTest
 import UIKit
 
 enum SnapshotLog {
+    @MainActor
     static func emit(name: String, view: UIView) {
         view.setNeedsLayout()
         view.layoutIfNeeded()

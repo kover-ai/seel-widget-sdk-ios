@@ -238,6 +238,17 @@ final class MyWidgetLayout: WFPWidgetLayoutProvider {
     }
 }
 
+final class MyInfoLayout: WFPInfoLayoutProvider {
+    var preferredPresentationStyle: UIModalPresentationStyle { .pageSheet }
+
+    func buildLayout(in viewController: UIViewController, quoteResponse: QuotesResponse?, actions: WFPInfoLayoutActions) {
+        let button = UIButton(type: .system)
+        button.setTitle("Add protection", for: .normal)
+        button.addAction(UIAction { _ in actions.onOptIn() }, for: .touchUpInside)
+        viewController.view.addSubview(button)
+    }
+}
+
 let layout = MyWidgetLayout()   // keep a reference, providers are compared by identity
 wfpView.customLayoutProvider = layout
 wfpView.customInfoLayoutProvider = MyInfoLayout()
