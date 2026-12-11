@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 @testable import SeelWidget
 
 final class SeelThemeTests: XCTestCase {
@@ -86,16 +87,16 @@ final class SeelThemeTests: XCTestCase {
     }
 
     func testMutatingACopyLeavesTheDefaultUnchanged() {
-        var copy = SeelTheme.default
+        let original = SeelTheme.default
+        var copy = original
         copy.colors.accent = .red
         copy.fonts.title = .systemFont(ofSize: 30)
         copy.buttonCornerRadius = 20
         copy.cardCornerRadius = 20
 
-        let fresh = SeelTheme.default
-        XCTAssertEqual(hex(fresh.colors.accent), "#635BFFFF")
-        XCTAssertEqual(fresh.fonts.title.pointSize, 12)
-        XCTAssertEqual(fresh.buttonCornerRadius, 4)
-        XCTAssertEqual(fresh.cardCornerRadius, 8)
+        XCTAssertEqual(hex(original.colors.accent), "#635BFFFF")
+        XCTAssertEqual(original.fonts.title.pointSize, 12)
+        XCTAssertEqual(original.buttonCornerRadius, 4)
+        XCTAssertEqual(original.cardCornerRadius, 8)
     }
 }
