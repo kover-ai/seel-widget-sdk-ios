@@ -113,12 +113,14 @@ public final class SeelCheckoutPlusView: UIView {
         if resolved.primaryLoading { spinner.startAnimating() } else { spinner.stopAnimating() }
 
         secondaryButton.isEnabled = true
-        secondaryButton.backgroundColor = colors.secondaryButtonBackground
+        // With no live Checkout+ beside it (hidden, or disabled and not loading) Checkout becomes the lead action.
+        let secondaryLeads = !resolved.primaryVisible || (!resolved.primaryEnabled && !resolved.primaryLoading)
+        secondaryButton.backgroundColor = secondaryLeads ? colors.primaryButtonBackground : colors.secondaryButtonBackground
         secondaryButton.layer.cornerRadius = theme.buttonCornerRadius
-        secondaryButton.layer.borderColor = colors.secondaryButtonBorder.cgColor
+        secondaryButton.layer.borderColor = (secondaryLeads ? colors.primaryButtonBackground : colors.secondaryButtonBorder).cgColor
         secondaryTitleLabel.text = resolved.secondaryTitle
         secondaryTitleLabel.font = fonts.buttonTitle
-        secondaryTitleLabel.textColor = colors.secondaryButtonText
+        secondaryTitleLabel.textColor = secondaryLeads ? colors.primaryButtonText : colors.secondaryButtonText
 
         renderAccessibility(subtitle: subtitle)
     }
