@@ -30,9 +30,9 @@ final class TorridCheckoutCardLayoutTests: XCTestCase {
         view.setToggleState(true)
         XCTAssertEqual(checkbox.accessibilityValue, "checked")
 
-        checkbox.sendActions(for: .touchUpInside)
+        checkbox.simulateTap()
         XCTAssertEqual(checkbox.accessibilityValue, "unchecked")
-        checkbox.sendActions(for: .touchUpInside)
+        checkbox.simulateTap()
         XCTAssertEqual(checkbox.accessibilityValue, "checked")
         XCTAssertEqual(spy.toggles, [false, true])
     }

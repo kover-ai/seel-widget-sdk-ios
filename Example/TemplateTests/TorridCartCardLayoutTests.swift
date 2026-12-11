@@ -43,7 +43,7 @@ final class TorridCartCardLayoutTests: XCTestCase {
         let button = try XCTUnwrap(S.find(UIButton.self, id: "torrid.cart.learnMore", in: view))
         XCTAssertGreaterThanOrEqual(button.frame.height, 44)
         XCTAssertEqual(button.attributedTitle(for: .normal)?.string, "Learn more")
-        button.sendActions(for: .touchUpInside)
+        button.simulateTap()
         XCTAssertEqual(spy.infoTaps, 1)
     }
 
