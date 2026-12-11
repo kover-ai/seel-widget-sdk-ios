@@ -1,0 +1,38 @@
+import XCTest
+import UIKit
+import ExampleTemplate
+
+final class TorridThemeTests: XCTestCase {
+
+    func testEveryTextPairMeetsContrast() {
+        let c = TorridTheme.make().colors
+        let pairs: [(String, UIColor, UIColor)] = [
+            ("primary text on primary bg", c.primaryButtonText, c.primaryButtonBackground),
+            ("secondary text on secondary bg", c.secondaryButtonText, c.secondaryButtonBackground),
+            ("disabled text on disabled bg", c.disabledButtonText, c.disabledButtonBackground),
+            ("textPrimary on card", c.textPrimary, c.cardBackground),
+            ("textSecondary on card", c.textSecondary, c.cardBackground),
+            ("textSecondary on header", c.textSecondary, c.cardHeaderBackground),
+            ("textPrimary on header", c.textPrimary, c.cardHeaderBackground),
+            ("link on card", c.link, c.cardBackground),
+        ]
+        for (name, fg, bg) in pairs {
+            XCTAssertGreaterThanOrEqual(TemplateTestSupport.contrast(fg, bg), 4.5, name)
+        }
+    }
+
+    func testContrastHelperRejectsIdenticalColours() {
+        XCTAssertEqual(TemplateTestSupport.contrast(.white, .white), 1.0, accuracy: 0.0001)
+    }
+
+    func testCopyAndRadiiMatchTheContract() {
+        let theme = TorridTheme.make()
+        XCTAssertEqual(theme.checkoutPlusCopy.primaryTitle, "CHECKOUT+ | {total}")
+        XCTAssertEqual(theme.checkoutPlusCopy.primarySubtitle, "{subtotal} + {price} {name}")
+        XCTAssertEqual(theme.checkoutPlusCopy.disabledTitle, "CHECKOUT+")
+        XCTAssertEqual(theme.checkoutPlusCopy.secondaryTitle, "CHECKOUT | {subtotal}")
+        XCTAssertEqual(theme.checkoutPlusCopy.defaultProductName, "Protection")
+        XCTAssertEqual(theme.buttonCornerRadius, 2)
+        XCTAssertEqual(theme.cardCornerRadius, 2)
+    }
+}
