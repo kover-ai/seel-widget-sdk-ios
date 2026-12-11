@@ -28,7 +28,8 @@ let package = Package(
         .target(
             name: "ExampleTemplate",
             dependencies: ["SeelWidget"],
-            path: "Example/SeelWidget/Torrid"
+            path: "Example/SeelWidget/Torrid",
+            exclude: ["README.md"]
         ),
         .testTarget(
             name: "SeelWidgetTests",
