@@ -3,6 +3,11 @@ import SeelWidget
 
 public enum TorridTheme {
 
+    // Figma sample for the checkout card; example-level so the SDK theme keeps no one-off token.
+    public static let checkoutCardBackground = rgb(0xF9F9FE)
+    // Darkest grey that still clears 3:1 non-text contrast on the card background.
+    public static let checkboxBorder = rgb(0x767676)
+
     public static func make() -> SeelTheme {
         var theme = SeelTheme.default
         theme.colors.accent = rgb(0x5B4CDB)

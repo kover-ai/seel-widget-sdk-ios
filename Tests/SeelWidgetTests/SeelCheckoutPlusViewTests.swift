@@ -142,4 +142,44 @@ final class SeelCheckoutPlusViewTests: XCTestCase {
         view.state = makeState(eligible: false)
         XCTAssertEqual(view.primaryButton.backgroundColor, UIColor(hex: "#707070"))
     }
+
+    private func secondaryTitleLabel(_ view: SeelCheckoutPlusView) -> UILabel? {
+        view.secondaryButton.subviews.compactMap { $0 as? UILabel }.first
+    }
+
+    func testSecondaryTakesPrimaryColoursWhenCheckoutPlusIsHidden() {
+        let colors = SeelTheme.default.colors
+        let view = makeView(makeState(price: nil))
+        XCTAssertEqual(view.secondaryButton.backgroundColor, colors.primaryButtonBackground)
+        XCTAssertEqual(view.secondaryButton.layer.borderColor, colors.primaryButtonBackground.cgColor)
+        XCTAssertEqual(secondaryTitleLabel(view)?.textColor, colors.primaryButtonText)
+    }
+
+    func testSecondaryTakesPrimaryColoursWhenCheckoutPlusIsDisabledNotLoading() {
+        let colors = SeelTheme.default.colors
+        let view = makeView(makeState(eligible: false, reason: "Only when all items ship"))
+        XCTAssertEqual(view.secondaryButton.backgroundColor, colors.primaryButtonBackground)
+        XCTAssertEqual(secondaryTitleLabel(view)?.textColor, colors.primaryButtonText)
+    }
+
+    func testSecondaryColoursFollowTheStateBothWaysOnOneView() {
+        let colors = SeelTheme.default.colors
+        let view = makeView(makeState())
+        view.state = makeState(eligible: false, reason: "Only when all items ship")
+        XCTAssertEqual(view.secondaryButton.backgroundColor, colors.primaryButtonBackground)
+        view.state = makeState()
+        XCTAssertEqual(view.secondaryButton.backgroundColor, colors.secondaryButtonBackground)
+        XCTAssertEqual(view.secondaryButton.layer.borderColor, colors.secondaryButtonBorder.cgColor)
+        XCTAssertEqual(secondaryTitleLabel(view)?.textColor, colors.secondaryButtonText)
+    }
+
+    func testSecondaryKeepsSecondaryColoursWhileLoadingAndWhenEnabled() {
+        let colors = SeelTheme.default.colors
+        for state in [makeState(price: nil, loading: true), makeState()] {
+            let view = makeView(state)
+            XCTAssertEqual(view.secondaryButton.backgroundColor, colors.secondaryButtonBackground)
+            XCTAssertEqual(view.secondaryButton.layer.borderColor, colors.secondaryButtonBorder.cgColor)
+            XCTAssertEqual(secondaryTitleLabel(view)?.textColor, colors.secondaryButtonText)
+        }
+    }
 }

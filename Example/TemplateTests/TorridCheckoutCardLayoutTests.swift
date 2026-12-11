@@ -37,6 +37,17 @@ final class TorridCheckoutCardLayoutTests: XCTestCase {
         XCTAssertEqual(spy.toggles, [false, true])
     }
 
+    func testCheckboxIndicatorIsAccentFilledOnlyWhenChecked() throws {
+        let (view, _) = try renderedCard(.checkbox)
+        let indicator = try XCTUnwrap(S.find(UIView.self, id: "torrid.checkout.checkbox.indicator", in: view))
+        let accent = TorridTheme.make().colors.accent
+        view.setToggleState(true)
+        XCTAssertEqual(indicator.backgroundColor, accent)
+        view.setToggleState(false)
+        XCTAssertNotEqual(indicator.backgroundColor, accent)
+        XCTAssertEqual(indicator.backgroundColor, .white)
+    }
+
     func testCheckboxMirrorsTheHostToggleState() throws {
         let (view, _) = try renderedCard(.checkbox)
         let checkbox = try XCTUnwrap(S.find(UIButton.self, id: "torrid.checkout.checkbox", in: view))

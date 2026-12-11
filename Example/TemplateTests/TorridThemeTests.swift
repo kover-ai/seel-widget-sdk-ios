@@ -15,10 +15,17 @@ final class TorridThemeTests: XCTestCase {
             ("textSecondary on header", c.textSecondary, c.cardHeaderBackground),
             ("textPrimary on header", c.textPrimary, c.cardHeaderBackground),
             ("link on card", c.link, c.cardBackground),
+            ("textSecondary on checkout card", c.textSecondary, TorridTheme.checkoutCardBackground),
+            ("textPrimary on checkout card", c.textPrimary, TorridTheme.checkoutCardBackground),
         ]
         for (name, fg, bg) in pairs {
             XCTAssertGreaterThanOrEqual(TemplateTestSupport.contrast(fg, bg), 4.5, name)
         }
+    }
+
+    func testCheckboxBorderMeetsNonTextContrastOnTheCard() {
+        XCTAssertGreaterThanOrEqual(
+            TemplateTestSupport.contrast(TorridTheme.checkboxBorder, TorridTheme.checkoutCardBackground), 3.0)
     }
 
     func testContrastHelperRejectsIdenticalColours() {

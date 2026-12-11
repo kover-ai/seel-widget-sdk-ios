@@ -24,6 +24,13 @@ final class TorridCartCardLayoutTests: XCTestCase {
         XCTAssertEqual(S.find(UIActivityIndicatorView.self, id: "torrid.cart.spinner", in: view)?.isAnimating, false)
     }
 
+    func testHeaderIconIsAnAccentBadgeWithAGlyph() throws {
+        let (view, _) = try renderedCard()
+        let badge = try XCTUnwrap(S.find(UIView.self, id: "torrid.cart.badge", in: view))
+        XCTAssertEqual(badge.backgroundColor, TorridTheme.make().colors.accent)
+        XCTAssertNotNil(S.findAny(UIImageView.self, in: badge)?.image)
+    }
+
     func testThreeRowsSplitOnTheFirstNewline() throws {
         let (view, _) = try renderedCard()
         let titles = S.findAll(UILabel.self, id: "torrid.cart.rowTitle", in: view).map { $0.text }

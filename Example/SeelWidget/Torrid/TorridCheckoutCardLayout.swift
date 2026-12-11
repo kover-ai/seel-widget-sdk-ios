@@ -16,6 +16,8 @@ public final class TorridCheckoutCardLayout: NSObject, WFPWidgetLayoutProvider {
     private var isChecked = false
 
     private let checkbox = UIButton(type: .custom)
+    private let checkboxIndicator = UIView()
+    private let checkmark = UIImageView(image: UIImage(systemName: "checkmark"))
     private let titleLabel = UILabel()
     private let bodyLabel = UILabel()
 
@@ -27,7 +29,7 @@ public final class TorridCheckoutCardLayout: NSObject, WFPWidgetLayoutProvider {
 
     public func buildLayout(in container: UIView, actions: WFPWidgetLayoutActions) {
         self.actions = actions
-        container.backgroundColor = theme.colors.cardHeaderBackground
+        container.backgroundColor = TorridTheme.checkoutCardBackground
         container.layer.borderWidth = 1
         container.layer.borderColor = theme.colors.cardBorder.cgColor
         container.layer.cornerRadius = theme.cardCornerRadius
@@ -110,14 +112,43 @@ public final class TorridCheckoutCardLayout: NSObject, WFPWidgetLayoutProvider {
     private func setChecked(_ checked: Bool) {
         isChecked = checked
         checkbox.isSelected = checked
+        renderCheckboxIndicator()
         checkbox.accessibilityValue = checked ? "checked" : "unchecked"
     }
 
+    private func configureCheckboxIndicator() {
+        checkboxIndicator.isUserInteractionEnabled = false
+        checkboxIndicator.layer.cornerRadius = 4
+        checkboxIndicator.layer.borderWidth = 1.5
+        checkboxIndicator.accessibilityIdentifier = "torrid.checkout.checkbox.indicator"
+        checkboxIndicator.translatesAutoresizingMaskIntoConstraints = false
+        checkmark.tintColor = .white
+        checkmark.contentMode = .scaleAspectFit
+        checkmark.translatesAutoresizingMaskIntoConstraints = false
+        checkboxIndicator.addSubview(checkmark)
+        checkbox.addSubview(checkboxIndicator)
+        NSLayoutConstraint.activate([
+            checkboxIndicator.centerXAnchor.constraint(equalTo: checkbox.centerXAnchor),
+            checkboxIndicator.centerYAnchor.constraint(equalTo: checkbox.centerYAnchor),
+            checkboxIndicator.widthAnchor.constraint(equalToConstant: 20),
+            checkboxIndicator.heightAnchor.constraint(equalToConstant: 20),
+            checkmark.centerXAnchor.constraint(equalTo: checkboxIndicator.centerXAnchor),
+            checkmark.centerYAnchor.constraint(equalTo: checkboxIndicator.centerYAnchor),
+            checkmark.widthAnchor.constraint(equalToConstant: 12),
+            checkmark.heightAnchor.constraint(equalToConstant: 12),
+        ])
+        renderCheckboxIndicator()
+    }
+
+    // CGColor values do not follow trait changes, so they are re-applied on every state change.
+    private func renderCheckboxIndicator() {
+        checkboxIndicator.backgroundColor = isChecked ? theme.colors.accent : .white
+        checkboxIndicator.layer.borderColor = (isChecked ? theme.colors.accent : TorridTheme.checkboxBorder).cgColor
+        checkmark.isHidden = !isChecked
+    }
+
     private func configureCheckbox() {
-        let tint = theme.colors.textPrimary
-        checkbox.setImage(UIImage(systemName: "square"), for: .normal)
-        checkbox.setImage(UIImage(systemName: "checkmark.square.fill"), for: .selected)
-        checkbox.tintColor = tint
+        configureCheckboxIndicator()
         checkbox.accessibilityIdentifier = "torrid.checkout.checkbox"
         // iOS 13 has no checkbox trait, so the state is carried by the value.
         checkbox.accessibilityTraits = .button
