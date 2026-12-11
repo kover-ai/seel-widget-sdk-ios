@@ -116,7 +116,7 @@ public final class TorridCartCardLayout: NSObject, WFPWidgetLayoutProvider {
         spinner.stopAnimating()
         titleLabel.text = TorridCardParts.titleText(quote, theme: theme)
         disclaimerLabel.text = quote.extraInfo?.widgetDisclaimer
-        disclaimerLabel.isHidden = disclaimerLabel.text == nil
+        disclaimerLabel.isHidden = !data.showDisclaimer || (disclaimerLabel.text ?? "").isEmpty
         rowsStack.isHidden = false
         footer.isHidden = false
 
@@ -158,7 +158,7 @@ public final class TorridCartCardLayout: NSObject, WFPWidgetLayoutProvider {
     }
 
     private func iconView(_ name: String) -> UIImageView {
-        let image = UIImage(systemName: name) ?? UIImage(systemName: "shippingbox")
+        let image = UIImage(systemName: name) ?? UIImage(systemName: "shippingbox") ?? UIImage(systemName: "cart")
         let view = UIImageView(image: image)
         view.tintColor = theme.colors.accent
         view.contentMode = .scaleAspectFit

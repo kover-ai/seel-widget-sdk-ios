@@ -41,6 +41,9 @@ public final class TorridCheckoutCardLayout: NSObject, WFPWidgetLayoutProvider {
         bodyLabel.isUserInteractionEnabled = true
         bodyLabel.accessibilityIdentifier = "torrid.checkout.body"
         bodyLabel.accessibilityTraits = .link
+        bodyLabel.accessibilityCustomActions = [
+            UIAccessibilityCustomAction(name: TorridCardParts.learnMoreText, target: self, selector: #selector(learnMoreAccessibilityAction))
+        ]
         bodyLabel.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(learnMoreTapped)))
 
         let powered = TorridCardParts.poweredByLabel(theme: theme)
@@ -73,6 +76,7 @@ public final class TorridCheckoutCardLayout: NSObject, WFPWidgetLayoutProvider {
     }
 
     public func updateLayout(in container: UIView, data: WFPWidgetLayoutData) {
+        setChecked(data.toggleIsOn)
         container.isHidden = !TorridCardParts.shouldShow(data)
         guard let quote = data.quoteResponse else {
             titleLabel.text = theme.checkoutPlusCopy.defaultProductName
@@ -87,11 +91,15 @@ public final class TorridCheckoutCardLayout: NSObject, WFPWidgetLayoutProvider {
             attributes: [.font: theme.fonts.caption, .foregroundColor: theme.colors.textSecondary])
         text.append(TorridCardParts.underlined(TorridCardParts.learnMoreText, font: theme.fonts.caption, color: theme.colors.link))
         bodyLabel.attributedText = text
-        setChecked(data.toggleIsOn)
     }
 
     @objc private func learnMoreTapped() {
         actions?.onInfoTapped()
+    }
+
+    @objc private func learnMoreAccessibilityAction() -> Bool {
+        actions?.onInfoTapped()
+        return true
     }
 
     @objc private func checkboxTapped() {

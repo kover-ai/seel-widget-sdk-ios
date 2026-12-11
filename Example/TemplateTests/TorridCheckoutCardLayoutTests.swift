@@ -27,17 +27,52 @@ final class TorridCheckoutCardLayoutTests: XCTestCase {
     func testCheckboxTapFlipsTheAccessibilityValueAndReportsTheToggle() throws {
         let (view, spy) = try renderedCard(.checkbox)
         let checkbox = try XCTUnwrap(S.find(UIButton.self, id: "torrid.checkout.checkbox", in: view))
-        let start = checkbox.accessibilityValue
+        view.setToggleState(true)
+        XCTAssertEqual(checkbox.accessibilityValue, "checked")
 
         checkbox.sendActions(for: .touchUpInside)
-        let afterFirst = checkbox.accessibilityValue
+        XCTAssertEqual(checkbox.accessibilityValue, "unchecked")
         checkbox.sendActions(for: .touchUpInside)
+        XCTAssertEqual(checkbox.accessibilityValue, "checked")
+        XCTAssertEqual(spy.toggles, [false, true])
+    }
 
-        XCTAssertEqual(Set([start, afterFirst]), ["checked", "unchecked"])
-        XCTAssertEqual(checkbox.accessibilityValue, start)
-        XCTAssertEqual(spy.toggles.count, 2)
-        XCTAssertNotEqual(spy.toggles[0], spy.toggles[1])
-        XCTAssertEqual(spy.toggles[0], afterFirst == "checked")
+    func testCheckboxMirrorsTheHostToggleState() throws {
+        let (view, _) = try renderedCard(.checkbox)
+        let checkbox = try XCTUnwrap(S.find(UIButton.self, id: "torrid.checkout.checkbox", in: view))
+        view.setToggleState(false)
+        XCTAssertEqual(checkbox.accessibilityValue, "unchecked")
+        view.setToggleState(true)
+        XCTAssertEqual(checkbox.accessibilityValue, "checked")
+    }
+
+    func testCheckboxMirrorsToggleStateEvenWithoutAQuote() {
+        let layout = TorridCheckoutCardLayout(mode: .checkbox)
+        let container = UIView()
+        layout.buildLayout(in: container, actions: WFPWidgetLayoutActions(
+            onInfoTapped: {}, onToggleChanged: { _ in }, onDisabledTapped: {}))
+        func update(_ isOn: Bool) {
+            layout.updateLayout(in: container, data: WFPWidgetLayoutData(
+                quoteResponse: nil, loading: true, toggleStyle: .switchStyle, toggleIsOn: isOn,
+                normalBackgroundColor: .white, selectedBackgroundColor: .white,
+                disabledBackgroundColor: .white, showDisclaimer: true))
+        }
+        let checkbox = S.find(UIButton.self, id: "torrid.checkout.checkbox", in: container)
+        update(true)
+        XCTAssertEqual(checkbox?.accessibilityValue, "checked")
+        update(false)
+        XCTAssertEqual(checkbox?.accessibilityValue, "unchecked")
+    }
+
+    func testLearnMoreAccessibilityActionCallsTheInfoAction() throws {
+        let (view, spy) = try renderedCard(.checkbox)
+        let body = try XCTUnwrap(S.find(UILabel.self, id: "torrid.checkout.body", in: view))
+        let action = try XCTUnwrap(body.accessibilityCustomActions?.first)
+        XCTAssertEqual(action.name, "Learn more")
+        let target = try XCTUnwrap(action.target as? NSObject)
+        let handled = target.perform(action.selector)?.takeUnretainedValue()
+        XCTAssertNotNil(handled)
+        XCTAssertEqual(spy.infoTaps, 1)
     }
 
     func testReadOnlyModeHasNoCheckbox() throws {
