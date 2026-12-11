@@ -20,6 +20,6 @@ enum TemplateSnapshotLog {
             XCTFail("no png for \(name)")
             return
         }
-        print("SEEL_SNAPSHOT \(name) \(png.base64EncodedString())")
+        XCTAssertFalse(png.isEmpty, name)
     }
 }
