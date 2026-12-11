@@ -75,7 +75,7 @@ enum SeelCheckoutPlusLabels {
                 primaryTitle: fill(disabledOrPrimary, state: state, copy: copy),
                 primarySubtitle: nil, secondaryTitle: secondary)
         }
-        if state.quotePrice == nil {
+        if finite(state.quotePrice) == nil {
             return Resolved(
                 primaryVisible: false, primaryEnabled: false, primaryLoading: false,
                 primaryTitle: "", primarySubtitle: nil, secondaryTitle: secondary)
@@ -112,18 +112,24 @@ enum SeelCheckoutPlusLabels {
         )
     }
 
+    // A host NaN or Infinity is treated like a missing amount, matching Android where BigDecimal throws on it.
+    private static func finite(_ value: Double?) -> Double? {
+        guard let value = value, value.isFinite else { return nil }
+        return value
+    }
+
     // Decimal comes from the shortest decimal string, never the binary Double, so 2.675 stays 2.675.
     private static func decimal(_ value: Double) -> Decimal {
         Decimal(string: String(value)) ?? Decimal(value)
     }
 
     private static func fill(_ template: String, state: SeelCheckoutPlusState, copy: SeelCheckoutPlusCopy) -> String {
-        let subtotal = decimal(state.subtotal)
-        let price = state.quotePrice.map(decimal)
+        let subtotal = finite(state.subtotal).map(decimal)
+        let price = finite(state.quotePrice).map(decimal)
         let values: [String: String?] = [
-            "subtotal": money(round2(subtotal), currency: state.currency),
+            "subtotal": subtotal.map { money(round2($0), currency: state.currency) },
             "price": price.map { money(round2($0), currency: state.currency) },
-            "total": price.map { money(round2(subtotal + $0), currency: state.currency) },
+            "total": subtotal.flatMap { sub in price.map { money(round2(sub + $0), currency: state.currency) } },
             "name": {
                 if let name = state.productName, !name.isEmpty { return name }
                 return copy.defaultProductName
