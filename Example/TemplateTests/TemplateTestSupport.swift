@@ -32,8 +32,10 @@ final class ActionSpyProvider: WFPWidgetLayoutProvider {
 
 enum TemplateTestSupport {
 
-    static func quote(status: String = "accepted") throws -> QuotesResponse {
-        let json = TorridFixtures.quoteJSON.replacingOccurrences(of: "\"accepted\"", with: "\"\(status)\"")
+    static func quote(status: String = "accepted", price: String = "1.98") throws -> QuotesResponse {
+        let json = TorridFixtures.quoteJSON
+            .replacingOccurrences(of: "\"accepted\"", with: "\"\(status)\"")
+            .replacingOccurrences(of: "\"price\":1.98", with: "\"price\":\(price)")
         return try JSONDecoder().decode(QuotesResponse.self, from: Data(json.utf8))
     }
 

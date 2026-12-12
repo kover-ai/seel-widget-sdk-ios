@@ -80,7 +80,7 @@ enum TorridCardParts {
     }
 
     static func shouldShow(_ data: WFPWidgetLayoutData) -> Bool {
-        if let quote = data.quoteResponse { return quote.status != .rejected }
+        if let quote = data.quoteResponse { return TorridBagState.isUsable(quote) }
         return data.loading
     }
 }

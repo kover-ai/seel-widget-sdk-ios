@@ -76,7 +76,7 @@ enum TorridQuoteLoader {
             if !state.isLoading {
                 state.setQuote(quote)
                 // A quote error or a rejected quote also reports false, which is not the shopper's choice.
-                if quote?.status == .accepted { state.setOptedIn(opted) }
+                if let quote = quote, TorridBagState.isUsable(quote) { state.setOptedIn(opted) }
             }
             card?.setToggleState(state.optedIn)
             // The info screen's opt-in sets the SDK toggle after this callback returns, so a refused one is re-asserted after it.

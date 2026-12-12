@@ -73,11 +73,16 @@ public final class TorridBagState {
         }
     }
 
+    // The cards and the total share this rule, so a card is never shown for a price the total leaves out.
+    public static func isUsable(_ quote: QuotesResponse) -> Bool {
+        guard quote.status == .accepted, let price = quote.price else { return false }
+        return price.isFinite
+    }
+
     // A rejected or missing quote means no price, so a stale opt-in can never reach the total.
     public var quotePrice: Double? {
-        guard !isLoading, let quote = quote, quote.status != .rejected,
-              let price = quote.price, price.isFinite else { return nil }
-        return price
+        guard !isLoading, let quote = quote, Self.isUsable(quote) else { return nil }
+        return quote.price
     }
 
     public var productName: String? { quote?.extraInfo?.widgetTitle }
