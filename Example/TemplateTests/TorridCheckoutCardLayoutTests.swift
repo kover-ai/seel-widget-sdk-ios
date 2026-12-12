@@ -114,6 +114,20 @@ final class TorridCheckoutCardLayoutTests: XCTestCase {
         XCTAssertEqual(spy.infoTaps, 1)
     }
 
+    func testLearnMoreTargetIsAtLeast44PointsWithOneLineOfCopy() throws {
+        let long = "Covers shipping mishaps (lost, stolen, and damaged packages), free returns, and extended return windows."
+        let json = TorridFixtures.quoteJSON.replacingOccurrences(of: long, with: "Covers mishaps.")
+        let quote = try JSONDecoder().decode(QuotesResponse.self, from: Data(json.utf8))
+        for mode in [TorridCheckoutCardLayout.Mode.checkbox, .readOnly] {
+            let view = S.host(TorridCheckoutCardLayout(mode: mode))
+            view.applyQuoteResult(.success(quote))
+            S.layOut(view)
+            let body = try XCTUnwrap(S.find(UILabel.self, id: "torrid.checkout.body", in: view))
+            XCTAssertEqual(body.text, "Covers mishaps. Learn more")
+            XCTAssertGreaterThanOrEqual(body.frame.height, 44)
+        }
+    }
+
     func testReadOnlyModeHasNoCheckbox() throws {
         let (view, _) = try renderedCard(.readOnly)
         XCTAssertNil(S.find(UIButton.self, id: "torrid.checkout.checkbox", in: view))
