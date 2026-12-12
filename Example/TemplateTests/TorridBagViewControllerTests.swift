@@ -194,4 +194,23 @@ final class TorridBagViewControllerTests: XCTestCase {
         _ = (action.target as? NSObject)?.perform(action.selector)
         XCTAssertNotNil(checkout.presentedViewController)
     }
+
+    func testCoveredBagCardCannotOverwriteAChoiceMadeOnCheckout() throws {
+        let quote = try S.quote()
+        let state = TorridBagState(quote: quote)
+        let (bag, _, bagCard) = try loadedBag(state)
+        bag.viewWillDisappear(false)
+        XCTAssertNil(bagCard.optedIn)
+
+        let (checkout, checkoutCard) = try loadedCheckout(state)
+        checkoutCard.applyQuoteResult(.success(quote))
+        try XCTUnwrap(S.find(UIButton.self, id: "torrid.checkout.checkbox", in: checkout.view)).simulateTap()
+        XCTAssertTrue(state.optedIn)
+
+        bagCard.applyQuoteResult(.success(quote))
+        XCTAssertTrue(state.optedIn)
+
+        bag.viewWillAppear(false)
+        XCTAssertNotNil(bagCard.optedIn)
+    }
 }

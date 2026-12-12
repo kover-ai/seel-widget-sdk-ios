@@ -39,7 +39,6 @@ public final class TorridCheckoutViewController: UIViewController {
             onToggleChanged: { _ in },
             onDisabledTapped: {}))
         TorridScreenLayout.pin(TorridScreenLayout.stack([summary, checkboxCard, review, reviewCard]), in: self)
-        TorridQuoteLoader.bind(checkboxCard, to: state)
         render()
         if loadsQuote { TorridQuoteLoader.load(checkboxCard, state: state, refresh: true) }
     }
@@ -47,7 +46,14 @@ public final class TorridCheckoutViewController: UIViewController {
     public override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         state.onChange = { [weak self] in self?.render() }
+        TorridQuoteLoader.bind(checkboxCard, to: state)
         render()
+    }
+
+    public override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        // A covered screen's card can still get a late quote response, which must not overwrite a choice made on top.
+        checkboxCard.optedIn = nil
     }
 
     private func render() {

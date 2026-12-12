@@ -22,7 +22,7 @@ public struct TorridSummaryRow: Equatable {
 
 public final class TorridBagState {
 
-    // One slot is enough because only the screen on top renders; each screen rebinds it in viewWillAppear.
+    // One slot is enough: each screen claims it and binds its card in viewWillAppear, and unbinds the card when covered.
     public var onChange: (() -> Void)?
 
     public private(set) var optedIn = false { didSet { onChange?() } }

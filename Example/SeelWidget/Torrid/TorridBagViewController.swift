@@ -38,7 +38,6 @@ public final class TorridBagViewController: UIViewController {
         checkoutPlus.onCheckoutPlus = { [weak self] in self?.choose(optIn: true) }
         checkoutPlus.onCheckout = { [weak self] in self?.choose(optIn: false) }
         TorridScreenLayout.pin(TorridScreenLayout.stack([picker, summary, cartCard, checkoutPlus]), in: self)
-        TorridQuoteLoader.bind(cartCard, to: state)
         render()
         if loadsQuote { TorridQuoteLoader.load(cartCard, state: state, refresh: false) }
     }
@@ -46,7 +45,14 @@ public final class TorridBagViewController: UIViewController {
     public override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         state.onChange = { [weak self] in self?.render() }
+        TorridQuoteLoader.bind(cartCard, to: state)
         render()
+    }
+
+    public override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        // A covered screen's card can still get a late quote response, which must not overwrite a choice made on top.
+        cartCard.optedIn = nil
     }
 
     private func choose(optIn: Bool) {
