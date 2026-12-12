@@ -281,4 +281,25 @@ final class TorridBagViewControllerTests: XCTestCase {
         XCTAssertFalse(state.isLoading)
         XCTAssertEqual(state.quotePrice, 1.98)
     }
+
+    func testReviewCardShowsTheLoadingPlaceholderWhileCheckoutRequests() throws {
+        let quote = try S.quote()
+        let state = TorridBagState(quote: quote)
+        let (checkout, _) = try loadedCheckout(state)
+        let review = try XCTUnwrap(S.find(UIView.self, id: "torrid.checkout.review", in: checkout.view))
+        let title = try XCTUnwrap(S.find(UILabel.self, id: "torrid.checkout.title", in: review))
+        let body = try XCTUnwrap(S.find(UILabel.self, id: "torrid.checkout.body", in: review))
+
+        let request = state.beginRequest()
+        XCTAssertFalse(review.isHidden)
+        XCTAssertEqual(title.text, TorridTheme.make().checkoutPlusCopy.defaultProductName)
+        XCTAssertNil(body.attributedText?.string.nilIfEmpty)
+
+        state.finishRequest(request, quote: quote)
+        XCTAssertEqual(title.text, "Worry-Free Purchase® for $1.98")
+    }
+}
+
+private extension String {
+    var nilIfEmpty: String? { isEmpty ? nil : self }
 }

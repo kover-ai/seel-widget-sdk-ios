@@ -9,7 +9,8 @@ public final class TorridCheckoutViewController: UIViewController {
     private let checkboxLayout: TorridCheckoutCardLayout
     private let checkboxCard: SeelWFPView
     private let reviewLayout: TorridCheckoutCardLayout
-    // A plain view drawn from the holder's quote, so the screen sends one request and the two cards cannot disagree.
+    // A plain view drawn from the holder, so the screen sends one request; while it is in flight this card shows the
+    // loading placeholder, because the holder's quote is still the previous screen's.
     private let reviewCard = UIView()
 
     private let loadsQuote: Bool
@@ -61,7 +62,7 @@ public final class TorridCheckoutViewController: UIViewController {
         summary.rows = state.summaryRows
         checkboxCard.setToggleState(state.optedIn)
         reviewLayout.updateLayout(in: reviewCard, data: WFPWidgetLayoutData(
-            quoteResponse: state.quote, loading: state.isLoading, toggleStyle: SeelWFPView.toggleStyle,
+            quoteResponse: state.isLoading ? nil : state.quote, loading: state.isLoading, toggleStyle: SeelWFPView.toggleStyle,
             toggleIsOn: state.optedIn, normalBackgroundColor: .clear, selectedBackgroundColor: .clear,
             disabledBackgroundColor: .clear, showDisclaimer: reviewLayout.defaultShowDisclaimer))
     }
