@@ -99,12 +99,18 @@ enum TorridQuoteLoader {
         card.setToggleState(state.optedIn)
         state.setLoading(true)
         let done: (Result<QuotesResponse, NetworkError>) -> Void = { [weak state] result in
-            state?.setQuote(try? result.get())
+            finish(result, state: state)
         }
         if refresh {
             card.updateWidgetWhenChanged(request, completion: done)
         } else {
             card.setup(request, completion: done)
         }
+    }
+
+    static func finish(_ result: Result<QuotesResponse, NetworkError>, state: TorridBagState?) {
+        // The SDK reports a superseded request as cancelled after the newer one has already filled the holder.
+        if case .failure(.cancelled) = result { return }
+        state?.setQuote(try? result.get())
     }
 }

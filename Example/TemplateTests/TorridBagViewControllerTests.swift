@@ -1,6 +1,6 @@
 import XCTest
 import UIKit
-import ExampleTemplate
+@testable import ExampleTemplate
 @testable import SeelWidget
 
 @MainActor
@@ -147,5 +147,19 @@ final class TorridBagViewControllerTests: XCTestCase {
         drainMainQueue()
         XCTAssertFalse(state.optedIn)
         XCTAssertEqual(checkbox.accessibilityValue, "unchecked")
+    }
+
+    func testSupersededRequestDoesNotClearTheNewerQuote() throws {
+        let quote = try S.quote()
+        let state = TorridBagState()
+        state.setOptedIn(true)
+        let (bag, _, card) = try loadedBag(state)
+        state.setLoading(true)
+
+        TorridQuoteLoader.finish(.success(quote), state: state)
+        card.applyQuoteResult(.success(quote))
+        TorridQuoteLoader.finish(.failure(.cancelled), state: state)
+        XCTAssertEqual(state.quotePrice, 1.98)
+        XCTAssertEqual(amounts(bag.view, count: 3), ["$211.87", "$1.98", "$213.85"])
     }
 }
