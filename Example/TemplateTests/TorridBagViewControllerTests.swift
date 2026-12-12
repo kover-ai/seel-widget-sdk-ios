@@ -162,4 +162,36 @@ final class TorridBagViewControllerTests: XCTestCase {
         XCTAssertEqual(state.quotePrice, 1.98)
         XCTAssertEqual(amounts(bag.view, count: 3), ["$211.87", "$1.98", "$213.85"])
     }
+
+    func testCheckoutSendsOneRequestAndTheReviewCardFollowsTheHolder() throws {
+        let state = TorridBagState()
+        let (checkout, _) = try loadedCheckout(state)
+        XCTAssertEqual(S.findAll(SeelWFPView.self, in: checkout.view).count, 1)
+        let review = try XCTUnwrap(S.find(UIView.self, id: "torrid.checkout.review", in: checkout.view))
+        XCTAssertTrue(review.isHidden)
+
+        state.setQuote(try S.quote())
+        XCTAssertFalse(review.isHidden)
+        XCTAssertEqual(S.find(UILabel.self, id: "torrid.checkout.title", in: review)?.text, "Worry-Free Purchase® for $1.98")
+        XCTAssertNil(S.find(UIButton.self, id: "torrid.checkout.checkbox", in: review))
+
+        state.setQuote(nil)
+        XCTAssertTrue(review.isHidden)
+    }
+
+    func testReviewCardLearnMoreOpensTheInfoScreenOfTheCheckboxCard() throws {
+        let quote = try S.quote()
+        let state = TorridBagState(quote: quote)
+        let (checkout, card) = try loadedCheckout(state)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = checkout
+        window.makeKeyAndVisible()
+        card.applyQuoteResult(.success(quote))
+        let review = try XCTUnwrap(S.find(UIView.self, id: "torrid.checkout.review", in: checkout.view))
+        let body = try XCTUnwrap(S.find(UILabel.self, id: "torrid.checkout.body", in: review))
+        let action = try XCTUnwrap(body.accessibilityCustomActions?.first)
+
+        _ = (action.target as? NSObject)?.perform(action.selector)
+        XCTAssertNotNil(checkout.presentedViewController)
+    }
 }

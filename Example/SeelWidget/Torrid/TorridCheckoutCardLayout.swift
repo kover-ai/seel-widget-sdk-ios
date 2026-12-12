@@ -99,6 +99,10 @@ public final class TorridCheckoutCardLayout: NSObject, WFPWidgetLayoutProvider {
         actions?.onInfoTapped()
     }
 
+    func showInfo() {
+        actions?.onInfoTapped()
+    }
+
     @objc private func learnMoreAccessibilityAction() -> Bool {
         actions?.onInfoTapped()
         return true

@@ -123,7 +123,7 @@ final class TorridSnapshotTests: XCTestCase {
 
     func testSnapshotReview() throws {
         let screen = fullScreen(try checkout(.optedIn))
-        let review = try XCTUnwrap(S.findAll(SeelWFPView.self, in: screen).last)
+        let review = try XCTUnwrap(S.find(UIView.self, id: "torrid.checkout.review", in: screen))
         // The card has a clear background, so it moves onto an opaque white host to keep the PNG from being transparent.
         let host = UIView()
         host.backgroundColor = .white
