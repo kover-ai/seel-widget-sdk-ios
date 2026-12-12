@@ -121,7 +121,7 @@ enum TorridQuoteLoader {
     }
 
     static func finish(_ result: Result<QuotesResponse, NetworkError>, request id: Int, state: TorridBagState?) {
-        // The SDK reports a superseded request as cancelled after the newer one has already filled the holder.
+        // The SDK reports a superseded request as cancelled; the newer request's result is the one that fills the holder.
         if case .failure(.cancelled) = result { return }
         state?.finishRequest(id, quote: try? result.get())
     }

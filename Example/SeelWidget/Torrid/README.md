@@ -155,7 +155,7 @@ Why each line is there (`TorridQuoteLoader.bind`):
 - The info screen's opt-in sets the SDK toggle after this callback returns, so a refused opt-in is pushed again on the next main-queue turn.
 - Each screen binds its card in `viewWillAppear` and calls `TorridQuoteLoader.unbind(card)` in `viewWillDisappear`, so a covered screen's late quote response cannot overwrite a choice made on the screen on top.
 - Loading belongs to a request: `load` calls `state.beginRequest()`, and only that request's `finishRequest` or `cancelRequest` ends it. `SeelWFPView` drops the response of a view that is gone, so `unbind` and the card's deallocation both cancel the card's request; otherwise popping checkout mid-request would leave the bag loading and ignoring every callback. Use `beginRequest` rather than `setLoading(true)` for real requests.
-- `TorridQuoteLoader.finish` ignores `.failure(.cancelled)`: the SDK answers a superseded request that way after the newer one has already filled the holder.
+- `TorridQuoteLoader.finish` ignores `.failure(.cancelled)`: the SDK reports a superseded request as cancelled; the newer request's result is the one that fills the holder.
 
 `SeelWFPView` starts with its toggle on, so `TorridQuoteLoader.load` calls `setToggleState` with the holder's value before the first request; otherwise the first quote would opt the shopper in. The host owns navigation: the Checkout+ tap sets opt-in on the holder and then your code pushes the next screen.
 
