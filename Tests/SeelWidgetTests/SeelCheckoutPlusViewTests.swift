@@ -110,7 +110,9 @@ final class SeelCheckoutPlusViewTests: XCTestCase {
         XCTAssertEqual(view.primaryButton.frame.height, 0)
         XCTAssertGreaterThanOrEqual(view.secondaryButton.frame.height, 44)
         let vertical: [NSLayoutConstraint.Attribute] = [.top, .bottom, .height]
-        let rigid = view.primaryButton.constraints.filter {
+        // UIKit's intrinsic-size constraint yields under hugging and compression resistance, so only added rules count.
+        let added = view.primaryButton.constraints.filter { String(describing: type(of: $0)) != "NSContentSizeLayoutConstraint" }
+        let rigid = added.filter {
             vertical.contains($0.firstAttribute) && $0.priority == .required && $0.constant != 0
         }
         XCTAssertEqual(rigid, [])
