@@ -97,6 +97,8 @@ card.customLayoutProvider = TorridCartCardLayout(theme: theme)
 
 Keep one provider instance per view. Setting the same instance again does nothing. While a custom provider is set, a quote with a different `type` does not swap it out. Assigning or clearing the provider resets the container first (visible, alpha 1, the background you set before the first custom provider, no border, the `cornerRadius` value, no gestures from the previous provider), so the Torrid layouts set their own border and fill in `buildLayout` and their visibility in `updateLayout`. "Learn more" opens the SDK's default info screen; `SeelWFPView.customInfoLayoutProvider` (a `WFPInfoLayoutProvider`) can replace it.
 
+A custom `customInfoLayoutProvider` must present as `.overFullScreen` or `.pageSheet`, not `.fullScreen`: a full-screen modal fires the screen's `viewWillDisappear`, which unbinds the card, so the info screen's opt-in would never reach the holder.
+
 The read-only review card on the checkout screen is not a `SeelWFPView`. The screen builds `TorridCheckoutCardLayout(mode: .readOnly)` into a plain `UIView` and calls `updateLayout` with the public `WFPWidgetLayoutData` init from the holder on every render, so each screen sends one quote request and the two cards cannot disagree. Its "Learn more" opens the checkbox card's info screen.
 
 Both cards show only for a usable quote (`TorridBagState.isUsable`: accepted with a finite price), the same rule the holder's `quotePrice` uses, plus a placeholder while loading. The cart card's spinner runs only while a request is loading.
