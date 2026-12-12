@@ -80,6 +80,8 @@ public final class TorridCheckoutCardLayout: NSObject, WFPWidgetLayoutProvider {
     public func updateLayout(in container: UIView, data: WFPWidgetLayoutData) {
         setChecked(data.toggleIsOn)
         container.isHidden = !TorridCardParts.shouldShow(data)
+        // A tap the SDK cannot honour comes back as a forced false, so the checkbox only takes taps it can honour.
+        checkbox.isEnabled = !data.loading && data.quoteResponse.map(TorridBagState.isUsable) == true
         guard let quote = data.quoteResponse else {
             titleLabel.text = theme.checkoutPlusCopy.defaultProductName
             bodyLabel.attributedText = nil
@@ -109,6 +111,7 @@ public final class TorridCheckoutCardLayout: NSObject, WFPWidgetLayoutProvider {
     }
 
     @objc private func checkboxTapped() {
+        guard checkbox.isEnabled else { return }
         setChecked(!isChecked)
         actions?.onToggleChanged(isChecked)
     }

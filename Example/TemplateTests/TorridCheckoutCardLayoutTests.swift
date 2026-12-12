@@ -37,6 +37,34 @@ final class TorridCheckoutCardLayoutTests: XCTestCase {
         XCTAssertEqual(spy.toggles, [false, true])
     }
 
+    func testCheckboxIgnoresTapsWithoutAQuoteOrWhileLoading() throws {
+        let spy = ActionSpyProvider(TorridCheckoutCardLayout(mode: .checkbox))
+        let view = S.host(spy)
+        let checkbox = try XCTUnwrap(S.find(UIButton.self, id: "torrid.checkout.checkbox", in: view))
+        XCTAssertFalse(checkbox.isEnabled)
+        checkbox.simulateTap()
+        XCTAssertEqual(spy.toggles, [])
+
+        let quote = try S.quote()
+        let layout = TorridCheckoutCardLayout(mode: .checkbox)
+        let container = UIView()
+        layout.buildLayout(in: container, actions: WFPWidgetLayoutActions(
+            onInfoTapped: {}, onToggleChanged: { _ in XCTFail("tap while loading reached the SDK") }, onDisabledTapped: {}))
+        layout.updateLayout(in: container, data: WFPWidgetLayoutData(
+            quoteResponse: quote, loading: true, toggleStyle: .switchStyle, toggleIsOn: false,
+            normalBackgroundColor: .white, selectedBackgroundColor: .white,
+            disabledBackgroundColor: .white, showDisclaimer: false))
+        let loadingCheckbox = try XCTUnwrap(S.find(UIButton.self, id: "torrid.checkout.checkbox", in: container))
+        XCTAssertFalse(loadingCheckbox.isEnabled)
+        loadingCheckbox.simulateTap()
+        XCTAssertEqual(loadingCheckbox.accessibilityValue, "unchecked")
+
+        view.applyQuoteResult(.success(quote))
+        XCTAssertTrue(checkbox.isEnabled)
+        checkbox.simulateTap()
+        XCTAssertEqual(spy.toggles.count, 1)
+    }
+
     func testCheckboxIndicatorIsAccentFilledOnlyWhenChecked() throws {
         let (view, _) = try renderedCard(.checkbox)
         let indicator = try XCTUnwrap(S.find(UIView.self, id: "torrid.checkout.checkbox.indicator", in: view))
