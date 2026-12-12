@@ -330,6 +330,15 @@ final class TorridBagViewControllerTests: XCTestCase {
             XCTAssertEqual(state.summaryRows.count, price == nil ? 2 : 3, name)
         }
     }
+
+    func testCancelledAnswerForThePendingRequestKeepsLoadingAndTheQuote() throws {
+        let state = TorridBagState(quote: try S.quote())
+        let request = state.beginRequest()
+
+        TorridQuoteLoader.finish(.failure(.cancelled), request: request, state: state)
+        XCTAssertTrue(state.isLoading)
+        XCTAssertEqual(state.quote?.price, 1.98)
+    }
 }
 
 private extension String {
