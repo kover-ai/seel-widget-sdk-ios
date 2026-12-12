@@ -114,10 +114,10 @@ enum TorridQuoteLoader {
         }
     }
 
-    // A covered or popped screen's card may never get its response, so its request stops holding the holder in loading.
+    // Covered is not gone: a cancelled back swipe re-appears the screen and its response must still land, so only
+    // the card's deallocation cancels its request.
     static func unbind(_ card: SeelWFPView) {
         card.optedIn = nil
-        (objc_getAssociatedObject(card, &pendingRequestKey) as? PendingRequest)?.cancel()
     }
 
     static func finish(_ result: Result<QuotesResponse, NetworkError>, request id: Int, state: TorridBagState?) {
@@ -135,10 +135,6 @@ enum TorridQuoteLoader {
             self.id = id
         }
 
-        func cancel() {
-            state?.cancelRequest(id)
-        }
-
-        deinit { cancel() }
+        deinit { state?.cancelRequest(id) }
     }
 }

@@ -30,7 +30,7 @@ public final class TorridBagState {
     public private(set) var isLoading = false
     public private(set) var isMixedCart = false
 
-    private var pendingRequest: Int?
+    private(set) var pendingRequest: Int?
     private var requestCount = 0
 
     public let subtotal: Double

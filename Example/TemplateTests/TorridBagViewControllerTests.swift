@@ -231,11 +231,16 @@ final class TorridBagViewControllerTests: XCTestCase {
         bagCard.applyQuoteResult(.success(quote))
         bag.viewWillDisappear(false)
 
-        let checkout = TorridCheckoutViewController(state: state)
-        checkout.loadViewIfNeeded()
-        checkout.viewWillAppear(false)
-        XCTAssertTrue(state.isLoading)
-        checkout.viewWillDisappear(false)
+        weak var popped: TorridCheckoutViewController?
+        autoreleasepool {
+            let checkout = TorridCheckoutViewController(state: state)
+            checkout.loadViewIfNeeded()
+            checkout.viewWillAppear(false)
+            popped = checkout
+            checkout.viewWillDisappear(false)
+            XCTAssertTrue(state.isLoading)
+        }
+        XCTAssertNil(popped)
         XCTAssertFalse(state.isLoading)
 
         bag.viewWillAppear(false)
@@ -297,6 +302,33 @@ final class TorridBagViewControllerTests: XCTestCase {
 
         state.finishRequest(request, quote: quote)
         XCTAssertEqual(title.text, "Worry-Free Purchase® for $1.98")
+    }
+
+    func testCancelledBackSwipeKeepsTheCheckoutResultThatLandedMidSwipe() throws {
+        let repriced = try S.quote(price: "2.5")
+        let cases: [(String, Result<QuotesResponse, NetworkError>, Double?)] = [
+            ("fails", .failure(.noData), nil),
+            ("reprices", .success(repriced), 2.5),
+        ]
+        for (name, result, price) in cases {
+            let state = TorridBagState(quote: try S.quote())
+            state.setOptedIn(true)
+            let checkout = TorridCheckoutViewController(state: state)
+            checkout.loadViewIfNeeded()
+            checkout.viewWillAppear(false)
+            let card = try XCTUnwrap(S.findAny(SeelWFPView.self, in: checkout.view))
+            let request = try XCTUnwrap(state.pendingRequest)
+
+            checkout.viewWillDisappear(false)
+            TorridQuoteLoader.finish(result, request: request, state: state)
+            card.applyQuoteResult(result)
+            checkout.viewWillAppear(false)
+
+            XCTAssertFalse(state.isLoading, name)
+            XCTAssertEqual(state.quotePrice, price, name)
+            XCTAssertTrue(state.optedIn, name)
+            XCTAssertEqual(state.summaryRows.count, price == nil ? 2 : 3, name)
+        }
     }
 }
 
