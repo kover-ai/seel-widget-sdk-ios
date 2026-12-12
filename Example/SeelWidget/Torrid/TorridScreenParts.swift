@@ -45,10 +45,12 @@ enum TorridScreenLayout {
             scroll.bottomAnchor.constraint(equalTo: controller.view.bottomAnchor),
             scroll.leadingAnchor.constraint(equalTo: controller.view.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: controller.view.trailingAnchor),
-            content.topAnchor.constraint(equalTo: scroll.topAnchor, constant: 16),
-            content.bottomAnchor.constraint(equalTo: scroll.bottomAnchor, constant: -16),
-            content.leadingAnchor.constraint(equalTo: controller.view.leadingAnchor, constant: 16),
-            content.trailingAnchor.constraint(equalTo: controller.view.trailingAnchor, constant: -16),
+            content.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 16),
+            content.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -16),
+            content.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 16),
+            content.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -16),
+            // Without a width tied to the frame the content size is ambiguous and the screen scrolls sideways.
+            content.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -32),
         ])
     }
 

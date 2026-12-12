@@ -213,4 +213,13 @@ final class TorridBagViewControllerTests: XCTestCase {
         bag.viewWillAppear(false)
         XCTAssertNotNil(bagCard.optedIn)
     }
+
+    func testScreenContentFillsTheWidthAndDoesNotScrollSideways() throws {
+        let (bag, _, _) = try loadedBag(TorridBagState(quote: try S.quote()))
+        bag.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        bag.view.layoutIfNeeded()
+        let scroll = try XCTUnwrap(S.findAny(UIScrollView.self, in: bag.view))
+        XCTAssertEqual(scroll.contentSize.width, 390, accuracy: 0.5)
+        XCTAssertEqual(scroll.subviews.first { $0 is UIStackView }?.frame.width ?? 0, 358, accuracy: 0.5)
+    }
 }
