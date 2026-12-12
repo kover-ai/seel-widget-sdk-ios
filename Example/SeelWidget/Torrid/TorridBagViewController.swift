@@ -52,7 +52,7 @@ public final class TorridBagViewController: UIViewController {
     public override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         // A covered screen's card can still get a late quote response, which must not overwrite a choice made on top.
-        cartCard.optedIn = nil
+        TorridQuoteLoader.unbind(cartCard)
     }
 
     private func choose(optIn: Bool) {

@@ -154,11 +154,12 @@ final class TorridBagViewControllerTests: XCTestCase {
         let state = TorridBagState()
         state.setOptedIn(true)
         let (bag, _, card) = try loadedBag(state)
-        state.setLoading(true)
+        let older = state.beginRequest()
+        let newer = state.beginRequest()
 
-        TorridQuoteLoader.finish(.success(quote), state: state)
+        TorridQuoteLoader.finish(.success(quote), request: newer, state: state)
         card.applyQuoteResult(.success(quote))
-        TorridQuoteLoader.finish(.failure(.cancelled), state: state)
+        TorridQuoteLoader.finish(.failure(.cancelled), request: older, state: state)
         XCTAssertEqual(state.quotePrice, 1.98)
         XCTAssertEqual(amounts(bag.view, count: 3), ["$211.87", "$1.98", "$213.85"])
     }
@@ -221,5 +222,63 @@ final class TorridBagViewControllerTests: XCTestCase {
         let scroll = try XCTUnwrap(S.findAny(UIScrollView.self, in: bag.view))
         XCTAssertEqual(scroll.contentSize.width, 390, accuracy: 0.5)
         XCTAssertEqual(scroll.subviews.first { $0 is UIStackView }?.frame.width ?? 0, 358, accuracy: 0.5)
+    }
+
+    func testLeavingCheckoutMidRequestDoesNotLeaveTheBagLoading() throws {
+        let quote = try S.quote()
+        let state = TorridBagState()
+        let (bag, _, bagCard) = try loadedBag(state)
+        bagCard.applyQuoteResult(.success(quote))
+        bag.viewWillDisappear(false)
+
+        let checkout = TorridCheckoutViewController(state: state)
+        checkout.loadViewIfNeeded()
+        checkout.viewWillAppear(false)
+        XCTAssertTrue(state.isLoading)
+        checkout.viewWillDisappear(false)
+        XCTAssertFalse(state.isLoading)
+
+        bag.viewWillAppear(false)
+        _ = bagCard.turnOnIfNeed(true)
+        drainMainQueue()
+        XCTAssertTrue(state.optedIn)
+        XCTAssertFalse(state.isLoading)
+    }
+
+    func testDroppingCheckoutMidRequestEndsItsRequest() throws {
+        let quote = try S.quote()
+        let state = TorridBagState()
+        let (bag, _, bagCard) = try loadedBag(state)
+        bagCard.applyQuoteResult(.success(quote))
+        bag.viewWillDisappear(false)
+
+        weak var dropped: TorridCheckoutViewController?
+        autoreleasepool {
+            let checkout = TorridCheckoutViewController(state: state)
+            checkout.loadViewIfNeeded()
+            checkout.viewWillAppear(false)
+            dropped = checkout
+            XCTAssertTrue(state.isLoading)
+        }
+        XCTAssertNil(dropped)
+        XCTAssertFalse(state.isLoading)
+
+        bag.viewWillAppear(false)
+        _ = bagCard.turnOnIfNeed(true)
+        drainMainQueue()
+        XCTAssertTrue(state.optedIn)
+        XCTAssertFalse(state.isLoading)
+    }
+
+    func testCoveredScreenCannotEndTheRequestOfTheScreenOnTop() throws {
+        let state = TorridBagState()
+        let newer = state.beginRequest()
+        state.cancelRequest(newer - 1)
+        XCTAssertTrue(state.isLoading)
+        state.finishRequest(newer - 1, quote: nil)
+        XCTAssertTrue(state.isLoading)
+        state.finishRequest(newer, quote: try S.quote())
+        XCTAssertFalse(state.isLoading)
+        XCTAssertEqual(state.quotePrice, 1.98)
     }
 }

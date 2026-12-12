@@ -71,6 +71,8 @@ enum TorridScreenLayout {
 
 enum TorridQuoteLoader {
 
+    private static var pendingRequestKey: UInt8 = 0
+
     static func bind(_ card: SeelWFPView, to state: TorridBagState) {
         card.optedIn = { [weak card, weak state] opted, quote in
             guard let state = state else { return }
@@ -99,9 +101,11 @@ enum TorridQuoteLoader {
             return
         }
         card.setToggleState(state.optedIn)
-        state.setLoading(true)
+        let id = state.beginRequest()
+        // SeelWFPView drops the response of a view that is gone, so the request ends with its card instead.
+        objc_setAssociatedObject(card, &pendingRequestKey, PendingRequest(state: state, id: id), .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         let done: (Result<QuotesResponse, NetworkError>) -> Void = { [weak state] result in
-            finish(result, state: state)
+            finish(result, request: id, state: state)
         }
         if refresh {
             card.updateWidgetWhenChanged(request, completion: done)
@@ -110,9 +114,31 @@ enum TorridQuoteLoader {
         }
     }
 
-    static func finish(_ result: Result<QuotesResponse, NetworkError>, state: TorridBagState?) {
+    // A covered or popped screen's card may never get its response, so its request stops holding the holder in loading.
+    static func unbind(_ card: SeelWFPView) {
+        card.optedIn = nil
+        (objc_getAssociatedObject(card, &pendingRequestKey) as? PendingRequest)?.cancel()
+    }
+
+    static func finish(_ result: Result<QuotesResponse, NetworkError>, request id: Int, state: TorridBagState?) {
         // The SDK reports a superseded request as cancelled after the newer one has already filled the holder.
         if case .failure(.cancelled) = result { return }
-        state?.setQuote(try? result.get())
+        state?.finishRequest(id, quote: try? result.get())
+    }
+
+    private final class PendingRequest {
+        private weak var state: TorridBagState?
+        private let id: Int
+
+        init(state: TorridBagState, id: Int) {
+            self.state = state
+            self.id = id
+        }
+
+        func cancel() {
+            state?.cancelRequest(id)
+        }
+
+        deinit { cancel() }
     }
 }

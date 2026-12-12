@@ -30,6 +30,9 @@ public final class TorridBagState {
     public private(set) var isLoading = false
     public private(set) var isMixedCart = false
 
+    private var pendingRequest: Int?
+    private var requestCount = 0
+
     public let subtotal: Double
     public let currency: String
 
@@ -45,13 +48,37 @@ public final class TorridBagState {
     }
 
     public func setLoading(_ value: Bool) {
+        pendingRequest = nil
         isLoading = value
         onChange?()
     }
 
     public func setQuote(_ value: QuotesResponse?, loading: Bool = false) {
+        pendingRequest = nil
         isLoading = loading
         quote = value
+    }
+
+    // Loading belongs to one request: a request whose screen goes away may never report back, and ending it
+    // must not end a newer request another screen started.
+    public func beginRequest() -> Int {
+        requestCount += 1
+        pendingRequest = requestCount
+        isLoading = true
+        onChange?()
+        return requestCount
+    }
+
+    public func finishRequest(_ id: Int, quote value: QuotesResponse?) {
+        guard id == pendingRequest else { return }
+        setQuote(value)
+    }
+
+    public func cancelRequest(_ id: Int) {
+        guard id == pendingRequest else { return }
+        pendingRequest = nil
+        isLoading = false
+        onChange?()
     }
 
     // Offline demo only: the live card states come from the real quote, and CI tests and screenshots
