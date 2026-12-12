@@ -95,7 +95,7 @@ card.backgroundColor = .clear
 card.customLayoutProvider = TorridCartCardLayout(theme: theme)
 ```
 
-Keep one provider instance per view. Setting the same instance again does nothing. While a custom provider is set, a quote with a different `type` does not swap it out. Assigning or clearing the provider resets the container first (visible, alpha 1, normal background, no border, the `cornerRadius` value, no gestures from the previous provider), so the Torrid layouts set their own border and fill in `buildLayout` and their visibility in `updateLayout`. "Learn more" opens the SDK's default info screen; `SeelWFPView.customInfoLayoutProvider` (a `WFPInfoLayoutProvider`) can replace it.
+Keep one provider instance per view. Setting the same instance again does nothing. While a custom provider is set, a quote with a different `type` does not swap it out. Assigning or clearing the provider resets the container first (visible, alpha 1, the background you set before the first custom provider, no border, the `cornerRadius` value, no gestures from the previous provider), so the Torrid layouts set their own border and fill in `buildLayout` and their visibility in `updateLayout`. "Learn more" opens the SDK's default info screen; `SeelWFPView.customInfoLayoutProvider` (a `WFPInfoLayoutProvider`) can replace it.
 
 The read-only review card on the checkout screen is not a `SeelWFPView`. The screen builds `TorridCheckoutCardLayout(mode: .readOnly)` into a plain `UIView` and calls `updateLayout` with the public `WFPWidgetLayoutData` init from the holder on every render, so each screen sends one quote request and the two cards cannot disagree. Its "Learn more" opens the checkbox card's info screen.
 

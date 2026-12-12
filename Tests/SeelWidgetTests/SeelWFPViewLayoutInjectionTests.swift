@@ -28,6 +28,7 @@ private final class StyledWidgetProvider: WFPWidgetLayoutProvider {
         container.layer.cornerRadius = 12
         container.clipsToBounds = true
         container.alpha = 0.5
+        container.backgroundColor = .red
         container.addGestureRecognizer(UITapGestureRecognizer())
     }
 
@@ -171,5 +172,19 @@ final class SeelWFPViewLayoutInjectionTests: XCTestCase {
         view.applyQuoteResult(.success(try quote(type: "seel-wfp")))
         XCTAssertFalse(view.isHidden)
         XCTAssertEqual(view.alpha, 1)
+    }
+
+    func testThePaintedBackgroundOfACustomProviderGoesWithIt() {
+        let view = SeelWFPView(frame: .zero)
+        view.backgroundColor = .blue
+        view.customLayoutProvider = StyledWidgetProvider()
+        XCTAssertEqual(view.backgroundColor, .red)
+
+        view.customLayoutProvider = SpyWidgetProvider()
+        XCTAssertEqual(view.backgroundColor, .blue)
+
+        view.customLayoutProvider = StyledWidgetProvider()
+        view.customLayoutProvider = nil
+        XCTAssertEqual(view.backgroundColor, .blue)
     }
 }

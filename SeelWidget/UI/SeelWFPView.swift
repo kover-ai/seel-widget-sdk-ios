@@ -60,6 +60,8 @@ public final class SeelWFPView: UIView {
     public var customLayoutProvider: WFPWidgetLayoutProvider? {
         didSet {
             if customLayoutProvider === oldValue { return }
+            // Custom providers usually paint the container, so the host's own fill is kept for when they leave.
+            if oldValue == nil { hostBackgroundColor = backgroundColor }
             resetContainer()
             rebuildLayout(brandType: quoteResponse?.type)
         }
@@ -74,6 +76,7 @@ public final class SeelWFPView: UIView {
     private var layoutProvider: WFPWidgetLayoutProvider?
     private var latestRequestToken: Int = 0
     private var providerGestures: [UIGestureRecognizer] = []
+    private var hostBackgroundColor: UIColor?
     
     override public init(frame: CGRect) {
         super.init(frame: frame)
@@ -115,7 +118,7 @@ public final class SeelWFPView: UIView {
     private func resetContainer() {
         isHidden = false
         alpha = 1
-        backgroundColor = normalBackgroundColor
+        backgroundColor = _normalBackgroundColor ?? hostBackgroundColor ?? backgroundColor
         layer.borderWidth = 0
         layer.borderColor = nil
         layer.cornerRadius = cornerRadius
