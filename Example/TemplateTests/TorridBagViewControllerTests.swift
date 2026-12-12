@@ -18,6 +18,19 @@ final class TorridBagViewControllerTests: XCTestCase {
         return (bag, plus, card)
     }
 
+    private func drainMainQueue() {
+        let drained = expectation(description: "main queue drained")
+        DispatchQueue.main.async { drained.fulfill() }
+        wait(for: [drained], timeout: 1)
+    }
+
+    private func loadedCheckout(_ state: TorridBagState) throws -> (TorridCheckoutViewController, SeelWFPView) {
+        let checkout = TorridCheckoutViewController(state: state, loadsQuote: false)
+        checkout.loadViewIfNeeded()
+        checkout.viewWillAppear(false)
+        return (checkout, try XCTUnwrap(S.findAny(SeelWFPView.self, in: checkout.view)))
+    }
+
     private func amounts(_ view: UIView, count: Int) -> [String] {
         (0..<count).compactMap { S.find(UILabel.self, id: "torrid.summary.\($0)", in: view)?.text }
     }
@@ -98,5 +111,19 @@ final class TorridBagViewControllerTests: XCTestCase {
         checkbox.simulateTap()
         XCTAssertFalse(state.optedIn)
         XCTAssertEqual(amounts(checkout.view, count: 3), ["$211.87", "$211.87"])
+    }
+
+    func testInfoScreenOptInInAMixedCartLeavesTheCheckboxUnchecked() throws {
+        let quote = try S.quote()
+        let state = TorridBagState(quote: quote)
+        state.apply(.mixedCart)
+        let (checkout, card) = try loadedCheckout(state)
+        card.applyQuoteResult(.success(quote))
+        let checkbox = try XCTUnwrap(S.find(UIButton.self, id: "torrid.checkout.checkbox", in: checkout.view))
+
+        _ = card.turnOnIfNeed(true)
+        drainMainQueue()
+        XCTAssertFalse(state.optedIn)
+        XCTAssertEqual(checkbox.accessibilityValue, "unchecked")
     }
 }
