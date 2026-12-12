@@ -19,7 +19,7 @@ public final class TorridCheckoutCardLayout: NSObject, WFPWidgetLayoutProvider {
     private let checkboxIndicator = UIView()
     private let checkmark = UIImageView(image: UIImage(systemName: "checkmark"))
     private let titleLabel = UILabel()
-    private let bodyLabel = UILabel()
+    private let bodyLabel = TopAlignedLabel()
 
     public init(mode: Mode, theme: SeelTheme = TorridTheme.make()) {
         self.mode = mode
@@ -47,6 +47,7 @@ public final class TorridCheckoutCardLayout: NSObject, WFPWidgetLayoutProvider {
             UIAccessibilityCustomAction(name: TorridCardParts.learnMoreText, target: self, selector: #selector(learnMoreAccessibilityAction))
         ]
         bodyLabel.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(learnMoreTapped)))
+        bodyLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
 
         let powered = TorridCardParts.poweredByLabel(theme: theme)
         let poweredRow = UIStackView(arrangedSubviews: [UIView(), powered])
@@ -80,6 +81,8 @@ public final class TorridCheckoutCardLayout: NSObject, WFPWidgetLayoutProvider {
     public func updateLayout(in container: UIView, data: WFPWidgetLayoutData) {
         setChecked(data.toggleIsOn)
         container.isHidden = !TorridCardParts.shouldShow(data)
+        // A tap the SDK cannot honour comes back as a forced false, so the checkbox only takes taps it can honour.
+        checkbox.isEnabled = !data.loading && data.quoteResponse.map(TorridBagState.isUsable) == true
         guard let quote = data.quoteResponse else {
             titleLabel.text = theme.checkoutPlusCopy.defaultProductName
             bodyLabel.attributedText = nil
@@ -99,12 +102,17 @@ public final class TorridCheckoutCardLayout: NSObject, WFPWidgetLayoutProvider {
         actions?.onInfoTapped()
     }
 
+    func showInfo() {
+        actions?.onInfoTapped()
+    }
+
     @objc private func learnMoreAccessibilityAction() -> Bool {
         actions?.onInfoTapped()
         return true
     }
 
     @objc private func checkboxTapped() {
+        guard checkbox.isEnabled else { return }
         setChecked(!isChecked)
         actions?.onToggleChanged(isChecked)
     }
@@ -157,5 +165,13 @@ public final class TorridCheckoutCardLayout: NSObject, WFPWidgetLayoutProvider {
         checkbox.setContentHuggingPriority(.required, for: .horizontal)
         checkbox.widthAnchor.constraint(equalToConstant: 44).isActive = true
         checkbox.heightAnchor.constraint(equalToConstant: 44).isActive = true
+    }
+}
+
+// The body label is the Learn more tap target and may be taller than one line of copy; UILabel would centre it.
+private final class TopAlignedLabel: UILabel {
+    override func drawText(in rect: CGRect) {
+        let fitted = textRect(forBounds: rect, limitedToNumberOfLines: numberOfLines)
+        super.drawText(in: CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: fitted.height))
     }
 }

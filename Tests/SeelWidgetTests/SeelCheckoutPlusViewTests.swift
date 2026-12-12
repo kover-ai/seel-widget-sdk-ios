@@ -103,6 +103,25 @@ final class SeelCheckoutPlusViewTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(view.secondaryButton.frame.height, 44)
     }
 
+    func testHiddenCheckoutPlusCollapsesWithoutARequiredVerticalRule() {
+        let view = makeView(makeState())
+        view.state = makeState(price: nil)
+        layout(view)
+        XCTAssertEqual(view.primaryButton.frame.height, 0)
+        XCTAssertGreaterThanOrEqual(view.secondaryButton.frame.height, 44)
+        let vertical: [NSLayoutConstraint.Attribute] = [.top, .bottom, .height]
+        // UIKit's intrinsic-size constraint yields under hugging and compression resistance, so only added rules count.
+        let added = view.primaryButton.constraints.filter { String(describing: type(of: $0)) != "NSContentSizeLayoutConstraint" }
+        let rigid = added.filter {
+            vertical.contains($0.firstAttribute) && $0.priority == .required && $0.constant != 0
+        }
+        XCTAssertEqual(rigid, [])
+
+        view.state = makeState()
+        layout(view)
+        XCTAssertGreaterThanOrEqual(view.primaryButton.frame.height, 44)
+    }
+
     func testAccessibilityLabelJoinsTitleAndSubtitle() {
         let view = makeView(makeState())
         XCTAssertEqual(view.primaryButton.accessibilityLabel, "CHECKOUT+ | $213.85, $211.87 + $1.98 Worry-Free Purchase®")

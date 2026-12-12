@@ -234,18 +234,25 @@ final class MyWidgetLayout: WFPWidgetLayoutProvider {
 
     func updateLayout(in container: UIView, data: WFPWidgetLayoutData) {
         label.text = data.quoteResponse.map { "Protect for \($0.price ?? 0)" }
-        label.isHidden = data.quoteResponse == nil
+        container.isHidden = data.quoteResponse == nil
     }
 }
 
-final class MyInfoLayout: WFPInfoLayoutProvider {
+// NSObject so the button can use target-action, which works back to iOS 13.
+final class MyInfoLayout: NSObject, WFPInfoLayoutProvider {
     var preferredPresentationStyle: UIModalPresentationStyle { .pageSheet }
+    private var actions: WFPInfoLayoutActions?
 
     func buildLayout(in viewController: UIViewController, quoteResponse: QuotesResponse?, actions: WFPInfoLayoutActions) {
+        self.actions = actions
         let button = UIButton(type: .system)
         button.setTitle("Add protection", for: .normal)
-        button.addAction(UIAction { _ in actions.onOptIn() }, for: .touchUpInside)
+        button.addTarget(self, action: #selector(optIn), for: .touchUpInside)
         viewController.view.addSubview(button)
+    }
+
+    @objc private func optIn() {
+        actions?.onOptIn()
     }
 }
 
@@ -256,6 +263,7 @@ wfpView.customInfoLayoutProvider = MyInfoLayout()
 
 - A custom widget provider stays in place when the quote `type` changes. Setting `customLayoutProvider = nil` rebuilds the built-in layout for the current quote type.
 - Assigning the same instance again, or `nil` while none is set, does nothing.
+- Assigning or clearing `customLayoutProvider` resets the container first: visible, alpha 1, the background (`normalBackgroundColor` if you set it, otherwise the `backgroundColor` the view had before its first custom provider), no layer border, the `cornerRadius` value and its clipping, and no gesture recognizers from the previous provider. Gestures you added yourself stay. Your provider still owns visibility after that, so set `container.isHidden` in `updateLayout`.
 - `customInfoLayoutProvider` controls the layout and `preferredPresentationStyle` of the info screen.
 
 ### Checkout+ view (experimental)

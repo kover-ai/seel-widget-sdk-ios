@@ -74,6 +74,36 @@ final class TorridCartCardLayoutTests: XCTestCase {
         XCTAssertTrue(view.isHidden)
     }
 
+    func testAcceptedQuoteWithoutAPriceHidesTheCardAndTheTotalRow() throws {
+        let quote = try S.quote(price: "null")
+        let view = S.host(TorridCartCardLayout())
+        view.applyQuoteResult(.success(quote))
+        XCTAssertTrue(view.isHidden)
+
+        let state = TorridBagState(quote: quote)
+        state.setOptedIn(true)
+        XCTAssertNil(state.quotePrice)
+        XCTAssertEqual(state.summaryRows.count, 2)
+    }
+
+    func testSpinnerAnimatesOnlyWhileLoading() {
+        let layout = TorridCartCardLayout()
+        let container = UIView()
+        layout.buildLayout(in: container, actions: WFPWidgetLayoutActions(
+            onInfoTapped: {}, onToggleChanged: { _ in }, onDisabledTapped: {}))
+        func update(loading: Bool) {
+            layout.updateLayout(in: container, data: WFPWidgetLayoutData(
+                quoteResponse: nil, loading: loading, toggleStyle: .switchStyle, toggleIsOn: false,
+                normalBackgroundColor: .white, selectedBackgroundColor: .white,
+                disabledBackgroundColor: .white, showDisclaimer: true))
+        }
+        let spinner = S.find(UIActivityIndicatorView.self, id: "torrid.cart.spinner", in: container)
+        update(loading: true)
+        XCTAssertEqual(spinner?.isAnimating, true)
+        update(loading: false)
+        XCTAssertEqual(spinner?.isAnimating, false)
+    }
+
     func testDisclaimerHidesWhenTheHostTurnsItOff() throws {
         let layout = TorridCartCardLayout()
         let container = UIView()

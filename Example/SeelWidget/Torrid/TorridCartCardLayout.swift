@@ -104,16 +104,15 @@ public final class TorridCartCardLayout: NSObject, WFPWidgetLayoutProvider {
 
     public func updateLayout(in container: UIView, data: WFPWidgetLayoutData) {
         container.isHidden = !TorridCardParts.shouldShow(data)
+        if data.loading { spinner.startAnimating() } else { spinner.stopAnimating() }
         guard let quote = data.quoteResponse else {
             titleLabel.text = theme.checkoutPlusCopy.defaultProductName
-            spinner.startAnimating()
             disclaimerLabel.text = nil
             disclaimerLabel.isHidden = true
             rowsStack.isHidden = true
             footer.isHidden = true
             return
         }
-        spinner.stopAnimating()
         titleLabel.text = TorridCardParts.titleText(quote, theme: theme)
         disclaimerLabel.text = quote.extraInfo?.widgetDisclaimer
         disclaimerLabel.isHidden = !data.showDisclaimer || (disclaimerLabel.text ?? "").isEmpty

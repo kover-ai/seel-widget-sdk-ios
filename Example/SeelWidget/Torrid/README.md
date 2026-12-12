@@ -11,7 +11,7 @@ A working example of the Seel widget skinned for Torrid: a themed cart card, a t
 | `TorridCheckoutCardLayout.swift` | Checkout card in two modes: `.checkbox` and `.readOnly` | Copy |
 | `TorridBagState.swift` | Holder for opted-in, quote and loading; builds the `SeelCheckoutPlusState` and the summary rows | Copy the pattern, wire it to your cart |
 | `TorridBagViewController.swift` | Example bag screen: summary, cart card, Checkout+ buttons | Reference only |
-| `TorridCheckoutViewController.swift` | Example checkout screen: checkbox card, read-only review card | Reference only |
+| `TorridCheckoutViewController.swift` | Example checkout screen: checkbox card (the screen's one quote request), read-only review card drawn from the holder | Reference only |
 | `TorridScreenParts.swift` | Example screen plumbing (scroll view, summary rows) and `TorridQuoteLoader`, which wires a card to the holder | Copy `TorridQuoteLoader`; the rest is reference |
 | `TorridFixtures.swift` | Fake quote, fake request, demo subtotal | Reference only, replace with real data |
 
@@ -95,9 +95,15 @@ card.backgroundColor = .clear
 card.customLayoutProvider = TorridCartCardLayout(theme: theme)
 ```
 
-Keep one provider instance per view. Setting the same instance again does nothing. While a custom provider is set, a quote with a different `type` does not swap it out. "Learn more" opens the SDK's default info screen; `SeelWFPView.customInfoLayoutProvider` (a `WFPInfoLayoutProvider`) can replace it.
+Keep one provider instance per view. Setting the same instance again does nothing. While a custom provider is set, a quote with a different `type` does not swap it out. Assigning or clearing the provider resets the container first (visible, alpha 1, the background you set before the first custom provider, no border, the `cornerRadius` value, no gestures from the previous provider), so the Torrid layouts set their own border and fill in `buildLayout` and their visibility in `updateLayout`. "Learn more" opens the SDK's default info screen; `SeelWFPView.customInfoLayoutProvider` (a `WFPInfoLayoutProvider`) can replace it.
 
-Accessibility expectations the example meets, and you should keep: every tappable control is at least 44pt (the checkbox is a 44x44 button around a 20pt indicator; "Learn more" has a 44pt minimum height); the checkbox exposes its state through `accessibilityValue` ("checked" / "unchecked"); the text link in the checkout card has a custom accessibility action as well as the tap gesture; "Powered by Seel" stays at 10pt or larger. The checkbox indicator re-applies its border colour on every state change because `CGColor` does not follow dark mode; if you make card colours dynamic, re-apply the container border in `updateLayout` too.
+A custom `customInfoLayoutProvider` must present as `.overFullScreen` or `.pageSheet`, not `.fullScreen`: a full-screen modal fires the screen's `viewWillDisappear`, which unbinds the card, so the info screen's opt-in would never reach the holder.
+
+The read-only review card on the checkout screen is not a `SeelWFPView`. The screen builds `TorridCheckoutCardLayout(mode: .readOnly)` into a plain `UIView` and calls `updateLayout` with the public `WFPWidgetLayoutData` init from the holder on every render, so each screen sends one quote request and the two cards cannot disagree. Its "Learn more" opens the checkbox card's info screen.
+
+Both cards show only for a usable quote (`TorridBagState.isUsable`: accepted with a finite price), the same rule the holder's `quotePrice` uses, plus a placeholder while loading. The cart card's spinner runs only while a request is loading.
+
+Accessibility expectations the example meets, and you should keep: every tappable control is at least 44pt (the checkbox is a 44x44 button around a 20pt indicator; "Learn more" has a 44pt minimum height in both cards, and the checkout body label that carries it draws its text from the top); the checkout checkbox is disabled while loading or without a usable quote, because the SDK would answer that tap with a forced false; the checkbox exposes its state through `accessibilityValue` ("checked" / "unchecked"); the text link in the checkout card has a custom accessibility action as well as the tap gesture; "Powered by Seel" stays at 10pt or larger. The checkbox indicator re-applies its border colour on every state change because `CGColor` does not follow dark mode; if you make card colours dynamic, re-apply the container border in `updateLayout` too.
 
 ## 6. Checkout+ and Checkout buttons
 
@@ -128,13 +134,30 @@ Button text comes from `theme.checkoutPlusCopy` templates with `{price}`, `{subt
 One source of truth for opt-in. `TorridBagState.optedIn` is the only flag. The SDK card reports changes in, the holder pushes the value back out:
 
 ```swift
-card.optedIn = { [weak state] opted, quote in
-    state?.setQuote(quote)
-    state?.setOptedIn(opted)
+card.optedIn = { [weak card, weak state] opted, quote in
+    guard let state = state else { return }
+    if !state.isLoading {
+        state.setQuote(quote)
+        if let quote = quote, TorridBagState.isUsable(quote) { state.setOptedIn(opted) }
+    }
+    // The holder may refuse an opt-in (mixed cart), so the card must be told the final value.
+    card?.setToggleState(state.optedIn)
+    if state.optedIn != opted {
+        DispatchQueue.main.async { [weak card, weak state] in
+            guard let state = state else { return }
+            card?.setToggleState(state.optedIn)
+        }
+    }
 }
-// The holder may refuse an opt-in (mixed cart), so the card must be told the final value.
-cartCard.setToggleState(state.optedIn)
 ```
+
+Why each line is there (`TorridQuoteLoader.bind`):
+
+- The SDK reports `false` that is not the shopper's choice: on a quote error, a rejected or unrecognised quote, and for a tap or info-screen choice while a request is pending. The holder takes the opt-in only from a usable quote and ignores callbacks while it is loading, so the choice survives a failed request and the row comes back on retry.
+- The info screen's opt-in sets the SDK toggle after this callback returns, so a refused opt-in is pushed again on the next main-queue turn.
+- Each screen binds its card in `viewWillAppear` and calls `TorridQuoteLoader.unbind(card)` in `viewWillDisappear`, so a covered screen's late opt-in callback cannot overwrite a choice made on the screen on top. Unbinding does not cancel the card's request: a cancelled back swipe brings the screen back, and its quote must still reach the holder.
+- Loading belongs to a request: `load` calls `state.beginRequest()`, and only that request's `finishRequest` or `cancelRequest` ends it, so a covered screen's late response cannot overwrite a newer request. Only a freed card loses its response (`SeelWFPView` drops it), so the card's deallocation cancels its request; otherwise popping checkout mid-request would leave the bag loading and ignoring every callback. Use `beginRequest` rather than `setLoading(true)` for real requests.
+- `TorridQuoteLoader.finish` ignores `.failure(.cancelled)`: the SDK reports a superseded request as cancelled; the newer request's result is the one that fills the holder.
 
 `SeelWFPView` starts with its toggle on, so `TorridQuoteLoader.load` calls `setToggleState` with the holder's value before the first request; otherwise the first quote would opt the shopper in. The host owns navigation: the Checkout+ tap sets opt-in on the holder and then your code pushes the next screen.
 
@@ -145,7 +168,7 @@ Seel's quote decides the price, the product name and the copy. The layouts read 
 | Quote field (JSON key) | Swift property | Used for |
 |---|---|---|
 | `price`, `currency` | `quote.price`, `quote.currency` | The price in the card title and the Checkout+ labels |
-| `status` | `quote.status` | Accepted shows the cards; `.rejected` (and any unknown status) hides them |
+| `status` | `quote.status` | Accepted with a price shows the cards; `.rejected`, any unknown status, or a missing price hides them |
 | `extra_info.widget_title` | `extraInfo?.widgetTitle` | Product name in the card title and labels |
 | `extra_info.widget_disclaimer` | `extraInfo?.widgetDisclaimer` | Disclaimer line in the cart card header |
 | `extra_info.display_widget_text` | `extraInfo?.displayWidgetText` | Benefit rows in the cart card; each entry is `"Title\nCaption"`, split on the first newline |

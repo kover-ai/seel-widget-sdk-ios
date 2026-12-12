@@ -37,6 +37,34 @@ final class TorridCheckoutCardLayoutTests: XCTestCase {
         XCTAssertEqual(spy.toggles, [false, true])
     }
 
+    func testCheckboxIgnoresTapsWithoutAQuoteOrWhileLoading() throws {
+        let spy = ActionSpyProvider(TorridCheckoutCardLayout(mode: .checkbox))
+        let view = S.host(spy)
+        let checkbox = try XCTUnwrap(S.find(UIButton.self, id: "torrid.checkout.checkbox", in: view))
+        XCTAssertFalse(checkbox.isEnabled)
+        checkbox.simulateTap()
+        XCTAssertEqual(spy.toggles, [])
+
+        let quote = try S.quote()
+        let layout = TorridCheckoutCardLayout(mode: .checkbox)
+        let container = UIView()
+        layout.buildLayout(in: container, actions: WFPWidgetLayoutActions(
+            onInfoTapped: {}, onToggleChanged: { _ in XCTFail("tap while loading reached the SDK") }, onDisabledTapped: {}))
+        layout.updateLayout(in: container, data: WFPWidgetLayoutData(
+            quoteResponse: quote, loading: true, toggleStyle: .switchStyle, toggleIsOn: false,
+            normalBackgroundColor: .white, selectedBackgroundColor: .white,
+            disabledBackgroundColor: .white, showDisclaimer: false))
+        let loadingCheckbox = try XCTUnwrap(S.find(UIButton.self, id: "torrid.checkout.checkbox", in: container))
+        XCTAssertFalse(loadingCheckbox.isEnabled)
+        loadingCheckbox.simulateTap()
+        XCTAssertEqual(loadingCheckbox.accessibilityValue, "unchecked")
+
+        view.applyQuoteResult(.success(quote))
+        XCTAssertTrue(checkbox.isEnabled)
+        checkbox.simulateTap()
+        XCTAssertEqual(spy.toggles.count, 1)
+    }
+
     func testCheckboxIndicatorIsAccentFilledOnlyWhenChecked() throws {
         let (view, _) = try renderedCard(.checkbox)
         let indicator = try XCTUnwrap(S.find(UIView.self, id: "torrid.checkout.checkbox.indicator", in: view))
@@ -84,6 +112,20 @@ final class TorridCheckoutCardLayoutTests: XCTestCase {
         // The selector returns a Bool, not an object, so the perform result must not be dereferenced.
         _ = target.perform(action.selector)
         XCTAssertEqual(spy.infoTaps, 1)
+    }
+
+    func testLearnMoreTargetIsAtLeast44PointsWithOneLineOfCopy() throws {
+        let long = "Covers shipping mishaps (lost, stolen, and damaged packages), free returns, and extended return windows."
+        let json = TorridFixtures.quoteJSON.replacingOccurrences(of: long, with: "Covers mishaps.")
+        let quote = try JSONDecoder().decode(QuotesResponse.self, from: Data(json.utf8))
+        for mode in [TorridCheckoutCardLayout.Mode.checkbox, .readOnly] {
+            let view = S.host(TorridCheckoutCardLayout(mode: mode))
+            view.applyQuoteResult(.success(quote))
+            S.layOut(view)
+            let body = try XCTUnwrap(S.find(UILabel.self, id: "torrid.checkout.body", in: view))
+            XCTAssertEqual(body.text, "Covers mishaps. Learn more")
+            XCTAssertGreaterThanOrEqual(body.frame.height, 44)
+        }
     }
 
     func testReadOnlyModeHasNoCheckbox() throws {
