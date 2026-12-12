@@ -71,7 +71,7 @@ enum TorridScreenLayout {
 
 enum TorridQuoteLoader {
 
-    private static var pendingRequestKey: UInt8 = 0
+    nonisolated(unsafe) private static var pendingRequestKey: UInt8 = 0
 
     static func bind(_ card: SeelWFPView, to state: TorridBagState) {
         card.optedIn = { [weak card, weak state] opted, quote in
