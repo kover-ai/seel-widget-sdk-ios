@@ -60,6 +60,7 @@ public final class SeelWFPView: UIView {
     public var customLayoutProvider: WFPWidgetLayoutProvider? {
         didSet {
             if customLayoutProvider === oldValue { return }
+            resetContainer()
             rebuildLayout(brandType: quoteResponse?.type)
         }
     }
@@ -72,6 +73,7 @@ public final class SeelWFPView: UIView {
     private var toggleIsOn: Bool = true
     private var layoutProvider: WFPWidgetLayoutProvider?
     private var latestRequestToken: Int = 0
+    private var providerGestures: [UIGestureRecognizer] = []
     
     override public init(frame: CGRect) {
         super.init(frame: frame)
@@ -91,17 +93,33 @@ public final class SeelWFPView: UIView {
     /// Tear down existing layout and rebuild with the correct provider for the given brandType.
     private func rebuildLayout(brandType: String?) {
         subviews.forEach { $0.removeFromSuperview() }
-        
+        // The old provider's gesture targets are gone with it; gestures the host added stay.
+        providerGestures.forEach { removeGestureRecognizer($0) }
+
         let provider = customLayoutProvider ?? WFPWidgetLayoutFactory.provider(for: brandType)
         self.layoutProvider = provider
-        
+
+        let gesturesBefore = gestureRecognizers ?? []
         provider.buildLayout(in: self, actions: WFPWidgetLayoutActions(
             onInfoTapped: { [weak self] in self?.displayInfo() },
             onToggleChanged: { [weak self] isOn in self?.statusChanged(isOn) },
             onDisabledTapped: { [weak self] in self?.showDisabledTooltip() }
         ))
-        
+        providerGestures = (gestureRecognizers ?? []).filter { added in !gesturesBefore.contains { $0 === added } }
+
         refreshLayout()
+    }
+
+    // A provider styles this view itself, so a swap to or from a custom one would inherit the old look (a hidden
+    // container, a border). Built-in type swaps skip it so hosts styling the layer directly keep that styling.
+    private func resetContainer() {
+        isHidden = false
+        alpha = 1
+        backgroundColor = normalBackgroundColor
+        layer.borderWidth = 0
+        layer.borderColor = nil
+        layer.cornerRadius = cornerRadius
+        clipsToBounds = cornerRadius > 0
     }
     
     /// Push current state to the layout provider for rendering.
