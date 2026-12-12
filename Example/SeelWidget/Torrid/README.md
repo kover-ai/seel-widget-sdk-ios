@@ -1,0 +1,164 @@
+# Torrid Checkout+ template (iOS)
+
+A working example of the Seel widget skinned for Torrid: a themed cart card, a themed checkout card, and the Checkout+ / Checkout button pair. It is meant to be copied into your app and changed. You should not need Seel to iterate on it.
+
+## 1. What is in this folder
+
+| File | What it is | Use |
+|---|---|---|
+| `TorridTheme.swift` | `SeelTheme` preset (colours, radii, fonts, button copy) plus small shared card helpers | Copy |
+| `TorridCartCardLayout.swift` | Cart info card: header band, benefit rows, "Learn more", "Powered by Seel" | Copy |
+| `TorridCheckoutCardLayout.swift` | Checkout card in two modes: `.checkbox` and `.readOnly` | Copy |
+| `TorridBagState.swift` | Holder for opted-in, quote and loading; builds the `SeelCheckoutPlusState` and the summary rows | Copy the pattern, wire it to your cart |
+| `TorridBagViewController.swift` | Example bag screen: summary, cart card, Checkout+ buttons | Reference only |
+| `TorridCheckoutViewController.swift` | Example checkout screen: checkbox card, read-only review card | Reference only |
+| `TorridScreenParts.swift` | Example screen plumbing (scroll view, summary rows) and `TorridQuoteLoader`, which wires a card to the holder | Copy `TorridQuoteLoader`; the rest is reference |
+| `TorridFixtures.swift` | Fake quote, fake request, demo subtotal | Reference only, replace with real data |
+
+## 2. Requirements
+
+- SDK: the first release after 1.0.1 that includes `SeelCheckoutPlusView` (Seel will confirm the version). 1.0.1 does not have these APIs.
+- iOS 13+. The files use iOS 13 API only.
+- SnapKit is an SDK dependency, pulled in by SwiftPM or CocoaPods when you add SeelWidget. The Torrid files do not import it.
+- These APIs are marked experimental and may change in a minor release: `SeelTheme`, `SeelCheckoutPlusCopy`, `SeelCheckoutPlusState`, `SeelCheckoutPlusView`, `WFPWidgetLayoutProvider` (with `WFPWidgetLayoutData` and `WFPWidgetLayoutActions`), `SeelWFPView.customLayoutProvider` and `customInfoLayoutProvider`. Pin the SDK version and read the release notes before bumping.
+
+## 3. Copy it in
+
+You do not have access to Seel's repo, so Seel sends you this folder.
+
+1. Add SeelWidget to the app the usual way (see the SDK README) and configure it with your API key.
+2. Copy the `.swift` files into your app target.
+3. Before you delete `TorridFixtures.swift`, replace its four uses:
+   - `TorridBagState.init`: pass your real cart subtotal instead of the `TorridFixtures.bagSubtotal` default.
+   - `TorridBagState.apply(_:)` and `TorridScenario`: demo-only scenario switching, delete both.
+   - `TorridBagState.checkoutPlusState`: return your own eligibility sentence instead of `TorridFixtures.mixedCartReason(productName:)`.
+   - `TorridQuoteLoader.load`: build your real `QuotesRequest` instead of `TorridFixtures.request(subtotal:)`.
+4. Rename the `Torrid` prefix if you like.
+
+A fork works too if Seel grants repo access later.
+
+## 4. Theme
+
+All the look lives in one `SeelTheme` built in `TorridTheme.make()`. Start from `SeelTheme.default` and change fields (`rgb` is the private hex helper inside `TorridTheme.swift`; elsewhere use any `UIColor`):
+
+```swift
+var theme = SeelTheme.default
+theme.colors.accent = rgb(0x5B4CDB)
+theme.colors.primaryButtonBackground = rgb(0x222222)
+theme.colors.cardBorder = rgb(0xD6D6D6)
+theme.buttonCornerRadius = 2
+theme.cardCornerRadius = 2
+```
+
+Colour tokens (`theme.colors`): `accent`, `primaryButtonBackground`, `primaryButtonText`, `secondaryButtonBackground`, `secondaryButtonText`, `secondaryButtonBorder`, `disabledButtonBackground`, `disabledButtonText`, `textPrimary`, `textSecondary`, `cardBackground`, `cardHeaderBackground`, `cardBorder`, `link`.
+
+Font tokens (`theme.fonts`): `title`, `body`, `caption`, `buttonTitle`, `buttonSubtitle`. To use Torrid's brand font, change the line marked `BRAND FONT` in `TorridTheme.swift`:
+
+```swift
+theme.fonts.title = .systemFont(ofSize: 14, weight: .bold) // BRAND FONT: Torrid swaps in its own UIFont here
+```
+
+Radii are `buttonCornerRadius` and `cardCornerRadius`. The same theme object goes to both the layouts and the buttons (`SeelCheckoutPlusView.theme`), so the card and the buttons stay in step.
+
+Two constants live on `TorridTheme` instead of `SeelTheme` because only the example uses them: `checkoutCardBackground` (the checkout card fill) and `checkboxBorder`. Whatever you change, keep the contrast: 4.5:1 for text against its background, 3:1 for non-text (checkbox border, card border where it carries meaning). `checkboxBorder` is a grey that clears 3:1 on the card background; the disabled button grey is darkened for 4.5:1 with white text. Re-check both if you change the card background or the button colours.
+
+## 5. Layout providers
+
+A layout provider draws the card inside a `SeelWFPView`. The SDK still does the quote request, the opt-in logic and the info screen. Conform to `WFPWidgetLayoutProvider` (a class-bound protocol):
+
+```swift
+public final class TorridCartCardLayout: NSObject, WFPWidgetLayoutProvider {
+    public var defaultShowDisclaimer: Bool { true }
+
+    public func buildLayout(in container: UIView, actions: WFPWidgetLayoutActions) {
+        onInfoTapped = actions.onInfoTapped
+        // Build every subview here: updateLayout runs on every change and must stay cheap.
+    }
+
+    public func updateLayout(in container: UIView, data: WFPWidgetLayoutData) {
+        container.isHidden = !TorridCardParts.shouldShow(data)
+    }
+}
+```
+
+- `buildLayout` runs once. Build subviews here.
+- `updateLayout` runs on every change (quote arrived, loading, toggle). Set text, state and visibility here; do not rebuild the card structure. The one exception is per-quote content: the cart card re-creates its benefit rows from `displayWidgetText`.
+- `WFPWidgetLayoutData` carries `quoteResponse`, `loading`, `toggleIsOn`, `showDisclaimer` (plus `toggleStyle` and the three background colours, which the Torrid layouts ignore).
+- `WFPWidgetLayoutActions` carries `onInfoTapped` (opens the SDK info screen), `onToggleChanged(Bool)` (tell the SDK the shopper changed the opt-in) and `onDisabledTapped`.
+- `defaultShowDisclaimer` is the value used until the host sets `SeelWFPView.showDisclaimer`.
+
+Inject it on the SDK view:
+
+```swift
+let card = SeelWFPView(frame: .zero)
+card.backgroundColor = .clear
+card.customLayoutProvider = TorridCartCardLayout(theme: theme)
+```
+
+Keep one provider instance per view. Setting the same instance again does nothing. While a custom provider is set, a quote with a different `type` does not swap it out. "Learn more" opens the SDK's default info screen; `SeelWFPView.customInfoLayoutProvider` (a `WFPInfoLayoutProvider`) can replace it.
+
+Accessibility expectations the example meets, and you should keep: every tappable control is at least 44pt (the checkbox is a 44x44 button around a 20pt indicator; "Learn more" has a 44pt minimum height); the checkbox exposes its state through `accessibilityValue` ("checked" / "unchecked"); the text link in the checkout card has a custom accessibility action as well as the tap gesture; "Powered by Seel" stays at 10pt or larger. The checkbox indicator re-applies its border colour on every state change because `CGColor` does not follow dark mode; if you make card colours dynamic, re-apply the container border in `updateLayout` too.
+
+## 6. Checkout+ and Checkout buttons
+
+`SeelCheckoutPlusView` draws two buttons: Checkout+ (with Seel) above plain Checkout. It never navigates, never changes opt-in and never calls the network. You pass it a state and handle the taps:
+
+```swift
+let checkoutPlus = SeelCheckoutPlusView()
+checkoutPlus.theme = theme
+checkoutPlus.onCheckoutPlus = { [weak self] in self?.choose(optIn: true) }
+checkoutPlus.onCheckout = { [weak self] in self?.choose(optIn: false) }
+
+checkoutPlus.state = state.checkoutPlusState
+```
+
+`SeelCheckoutPlusState` fields: `subtotal`, `currency`, `quotePrice`, `isLoading`, `productName`, `optedIn`, `isEligible`, `ineligibleReason`. Build it from live values (`TorridBagState.checkoutPlusState`):
+
+```swift
+SeelCheckoutPlusState(
+    subtotal: subtotal, currency: currency, quotePrice: quotePrice, isLoading: isLoading,
+    productName: productName, optedIn: optedIn, isEligible: !isMixedCart,
+    ineligibleReason: isMixedCart ? yourEligibilitySentence : nil)
+```
+
+What the view shows follows from the state: loading shows a disabled Checkout+ with a spinner; no usable price hides Checkout+ and leaves plain Checkout; `isEligible == false` shows Checkout+ disabled with `ineligibleReason` as its second line (the eligibility rule is yours, so the sentence is host copy); otherwise Checkout+ is enabled.
+
+Button text comes from `theme.checkoutPlusCopy` templates with `{price}`, `{subtotal}`, `{total}` and `{name}` placeholders (see `make()` in `TorridTheme.swift`). The view fills them from the state every time it renders, so totals are computed live in decimal. Never store a finished label.
+
+One source of truth for opt-in. `TorridBagState.optedIn` is the only flag. The SDK card reports changes in, the holder pushes the value back out:
+
+```swift
+card.optedIn = { [weak state] opted, quote in
+    state?.setQuote(quote)
+    state?.setOptedIn(opted)
+}
+// The holder may refuse an opt-in (mixed cart), so the card must be told the final value.
+cartCard.setToggleState(state.optedIn)
+```
+
+`SeelWFPView` starts with its toggle on, so `TorridQuoteLoader.load` calls `setToggleState` with the holder's value before the first request; otherwise the first quote would opt the shopper in. The host owns navigation: the Checkout+ tap sets opt-in on the holder and then your code pushes the next screen.
+
+## 7. What the server drives and what you own
+
+Seel's quote decides the price, the product name and the copy. The layouts read these fields from `quote.extraInfo` and `quote`:
+
+| Quote field (JSON key) | Swift property | Used for |
+|---|---|---|
+| `price`, `currency` | `quote.price`, `quote.currency` | The price in the card title and the Checkout+ labels |
+| `status` | `quote.status` | Accepted shows the cards; `.rejected` (and any unknown status) hides them |
+| `extra_info.widget_title` | `extraInfo?.widgetTitle` | Product name in the card title and labels |
+| `extra_info.widget_disclaimer` | `extraInfo?.widgetDisclaimer` | Disclaimer line in the cart card header |
+| `extra_info.display_widget_text` | `extraInfo?.displayWidgetText` | Benefit rows in the cart card; each entry is `"Title\nCaption"`, split on the first newline |
+| `extra_info.coverage_details_text` | `extraInfo?.coverageDetailsText` | Body text in the checkout card (first entry) |
+
+To change that wording, coverage rows or figures, ask Seel; it is configured on our side, not in your app.
+
+You own: colours, fonts, radii, layout, spacing, icons (the example uses SF Symbols tinted with `accent`; on iOS 13 the newer symbols fall back to the cart glyph, so swap in your own assets if that matters), "Learn more" and "Powered by Seel" placement, the eligibility rule, and navigation.
+
+## 8. Do not
+
+- Do not hardcode a price, total or price label. Take the price from the quote and let `SeelCheckoutPlusView` fill `{price}`, `{subtotal}` and `{total}`.
+- Do not hardcode policy copy or figures ($6.00, 90 days, the eligibility sentence from the fixture). They are placeholder values in `TorridFixtures.swift` and will differ in production.
+- Do not keep a second opted-in flag in a view controller or a view. Read and write `TorridBagState.optedIn` only.
+- Do not show Checkout+ or the card when the quote is not accepted. The holder returns `quotePrice == nil` for a missing or rejected quote, so a stale opt-in never reaches the total.
+- Do not make tap targets smaller than 44pt.
