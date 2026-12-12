@@ -72,8 +72,13 @@ enum TorridQuoteLoader {
     static func bind(_ card: SeelWFPView, to state: TorridBagState) {
         card.optedIn = { [weak card, weak state] opted, quote in
             guard let state = state else { return }
-            state.setQuote(quote)
-            state.setOptedIn(opted)
+            // While a request is pending the SDK forces false for a tap or an info-screen choice; the response syncs the holder.
+            if !state.isLoading {
+                state.setQuote(quote)
+                // A quote error or a rejected quote also reports false, which is not the shopper's choice.
+                if quote?.status == .accepted { state.setOptedIn(opted) }
+            }
+            card?.setToggleState(state.optedIn)
             // The info screen's opt-in sets the SDK toggle after this callback returns, so a refused one is re-asserted after it.
             if state.optedIn != opted {
                 DispatchQueue.main.async { [weak card, weak state] in

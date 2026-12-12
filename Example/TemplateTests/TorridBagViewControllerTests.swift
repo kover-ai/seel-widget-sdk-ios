@@ -68,7 +68,7 @@ final class TorridBagViewControllerTests: XCTestCase {
         XCTAssertEqual(amounts(bag.view, count: 3), ["$211.87", "$1.98", "$213.85"])
     }
 
-    func testQuoteFailureAfterOptInDropsTheRowThroughTheSdkCallback() throws {
+    func testQuoteFailureAfterOptInKeepsTheChoiceButDropsTheRow() throws {
         let state = TorridBagState()
         state.setOptedIn(true)
         let (bag, plus, card) = try loadedBag(state)
@@ -76,9 +76,31 @@ final class TorridBagViewControllerTests: XCTestCase {
         card.applyQuoteResult(.failure(.cancelled))
 
         XCTAssertNil(state.quote)
-        XCTAssertFalse(state.optedIn)
+        XCTAssertTrue(state.optedIn)
         XCTAssertEqual(amounts(bag.view, count: 3), ["$211.87", "$211.87"])
         XCTAssertTrue(plus.primaryButton.isHidden)
+    }
+
+    func testOptInSurvivesAFailedQuoteAndTheRowReturnsOnRetry() throws {
+        let state = TorridBagState()
+        state.setOptedIn(true)
+        let (bag, _, card) = try loadedBag(state)
+        card.applyQuoteResult(.success(try S.quote()))
+        card.applyQuoteResult(.failure(.noData))
+        XCTAssertEqual(amounts(bag.view, count: 3), ["$211.87", "$211.87"])
+
+        card.applyQuoteResult(.success(try S.quote()))
+        XCTAssertTrue(state.optedIn)
+        XCTAssertEqual(amounts(bag.view, count: 3), ["$211.87", "$1.98", "$213.85"])
+    }
+
+    func testRejectedQuoteKeepsTheOptInButDropsTheRow() throws {
+        let state = TorridBagState()
+        state.setOptedIn(true)
+        let (bag, _, card) = try loadedBag(state)
+        card.applyQuoteResult(.success(try S.quote(status: "rejected")))
+        XCTAssertTrue(state.optedIn)
+        XCTAssertEqual(amounts(bag.view, count: 3), ["$211.87", "$211.87"])
     }
 
     func testLearnMoreWithAQuotePresentsTheInfoScreen() throws {
