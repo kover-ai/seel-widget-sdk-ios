@@ -61,7 +61,11 @@ public final class SeelWFPView: UIView {
         didSet {
             if customLayoutProvider === oldValue { return }
             // Custom providers usually paint the container, so the host's own fill is kept for when they leave.
-            if oldValue == nil { hostBackgroundColor = backgroundColor }
+            // Captured once: later installs would capture a fill a built-in layout painted, not the host's.
+            if !capturedHostBackground {
+                hostBackgroundColor = backgroundColor
+                capturedHostBackground = true
+            }
             resetContainer()
             rebuildLayout(brandType: quoteResponse?.type)
         }
@@ -77,6 +81,7 @@ public final class SeelWFPView: UIView {
     private var latestRequestToken: Int = 0
     private var providerGestures: [UIGestureRecognizer] = []
     private var hostBackgroundColor: UIColor?
+    private var capturedHostBackground = false
     
     override public init(frame: CGRect) {
         super.init(frame: frame)

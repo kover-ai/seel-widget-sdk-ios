@@ -174,7 +174,7 @@ final class SeelWFPViewLayoutInjectionTests: XCTestCase {
         XCTAssertEqual(view.alpha, 1)
     }
 
-    func testThePaintedBackgroundOfACustomProviderGoesWithIt() {
+    func testThePaintedBackgroundOfACustomProviderGoesWithIt() throws {
         let view = SeelWFPView(frame: .zero)
         view.backgroundColor = .blue
         view.customLayoutProvider = StyledWidgetProvider()
@@ -183,6 +183,15 @@ final class SeelWFPViewLayoutInjectionTests: XCTestCase {
         view.customLayoutProvider = SpyWidgetProvider()
         XCTAssertEqual(view.backgroundColor, .blue)
 
+        view.customLayoutProvider = StyledWidgetProvider()
+        view.customLayoutProvider = nil
+        XCTAssertEqual(view.backgroundColor, .blue)
+
+        let rejected = #"{"quote_id":"q_1","type":"seel-wfp","price":1.5,"currency":"USD","status":"rejected"}"#
+        view.applyQuoteResult(.success(try JSONDecoder().decode(QuotesResponse.self, from: Data(rejected.utf8))))
+        view.applyQuoteResult(.success(try quote(type: "seel-wfp")))
+        // The default layout keeps the disabled fill it painted for the rejected quote, so a recapture would take it.
+        XCTAssertNotEqual(view.backgroundColor, .blue)
         view.customLayoutProvider = StyledWidgetProvider()
         view.customLayoutProvider = nil
         XCTAssertEqual(view.backgroundColor, .blue)
