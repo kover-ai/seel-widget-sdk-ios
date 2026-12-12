@@ -85,10 +85,12 @@ public final class SeelCheckoutPlusView: UIView {
         // Labels sit inside the button as passive subviews so the button's own touch handling is untouched.
         content.isUserInteractionEnabled = false
         button.addSubview(content)
+        // UIStackView pins a hidden button to zero height at required priority, so the vertical rules give way at 999.
         content.snp.makeConstraints {
-            $0.edges.equalToSuperview().inset(UIEdgeInsets(top: 12, left: 16, bottom: 12, right: 16))
+            $0.leading.trailing.equalToSuperview().inset(16)
+            $0.top.bottom.equalToSuperview().inset(12).priority(999)
         }
-        button.snp.makeConstraints { $0.height.greaterThanOrEqualTo(Self.minButtonHeight) }
+        button.snp.makeConstraints { $0.height.greaterThanOrEqualTo(Self.minButtonHeight).priority(999) }
     }
 
     private func render() {
