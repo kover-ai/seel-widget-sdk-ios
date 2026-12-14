@@ -16,6 +16,23 @@ final class TorridCheckoutCardLayoutTests: XCTestCase {
         return (view, spy)
     }
 
+    func testCardGeometryMatchesFigma() throws {
+        let (view, _) = try renderedCard(.checkbox)
+        let indicator = try XCTUnwrap(S.find(UIView.self, id: "torrid.checkout.checkbox.indicator", in: view))
+        let title = try XCTUnwrap(S.find(UILabel.self, id: "torrid.checkout.title", in: view))
+        let box = indicator.convert(indicator.bounds, to: view)
+        let titleFrame = title.convert(title.bounds, to: view)
+        XCTAssertEqual(box.minX, 12, accuracy: 0.5)
+        XCTAssertEqual(titleFrame.minX - box.maxX, 10, accuracy: 0.5)
+        XCTAssertEqual(box.minY, titleFrame.minY, accuracy: 0.5)
+        let powered = try XCTUnwrap(S.find(UILabel.self, id: "torrid.poweredBy", in: view))
+        XCTAssertEqual(powered.font.pointSize, 9)
+
+        let (readOnly, _) = try renderedCard(.readOnly)
+        let readOnlyTitle = try XCTUnwrap(S.find(UILabel.self, id: "torrid.checkout.title", in: readOnly))
+        XCTAssertEqual(readOnlyTitle.convert(readOnlyTitle.bounds, to: readOnly).minX, 12, accuracy: 0.5)
+    }
+
     func testCheckboxIsATappableButtonWithAtLeast44Points() throws {
         let (view, _) = try renderedCard(.checkbox)
         let checkbox = try XCTUnwrap(S.find(UIButton.self, id: "torrid.checkout.checkbox", in: view))
