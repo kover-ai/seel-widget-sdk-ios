@@ -35,6 +35,11 @@ final class TorridBagViewControllerTests: XCTestCase {
         (0..<count).compactMap { S.find(UILabel.self, id: "torrid.summary.\($0)", in: view)?.text }
     }
 
+    func testCardsOpenLearnMoreAsAPopOutCard() throws {
+        let (_, _, card) = try loadedBag()
+        XCTAssertTrue(card.customInfoLayoutProvider is CardWFPInfoLayout)
+    }
+
     func testCheckoutPlusTapOptsInAndNavigatesOnce() throws {
         let state = TorridBagState(quote: try S.quote())
         var navigations = 0
