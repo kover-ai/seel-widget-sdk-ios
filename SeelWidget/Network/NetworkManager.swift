@@ -17,6 +17,8 @@ class NetworkManager {
     // Events and user configs: 30 s is the key-mode default RequestConfiguration timeout.
     static let eventTimeout: TimeInterval = 30.0
     var providerEventTimeout: TimeInterval = NetworkManager.eventTimeout
+    // Fire-and-forget calls have no completion, so tests observe the provider-mode user-config outcome here.
+    var userConfigOutcomeObserver: (@MainActor @Sendable (Bool) -> Void)?
     
     // MARK: - Initialization
     private init() {
@@ -277,13 +279,17 @@ extension NetworkManager {
             NetworkManager.logUserConfig("postUserConfig config error => request could not be built")
             return
         }
-        let call = HostProviderCall<IgnoredResponse>(completion: { result in
+        let observe = userConfigOutcomeObserver
+        // Key mode returns the raw bytes of any 2xx without decoding, so the body must not decide success here.
+        let call = HostProviderCall<IgnoredResponse>(decode: { _ in IgnoredResponse() }, completion: { result in
             Task { @MainActor in
                 switch result {
                 case .success:
                     NetworkManager.logUserConfig("postUserConfig response => (via host provider)")
+                    observe?(true)
                 case .failure(let error):
                     NetworkManager.logUserConfig("postUserConfig failed => \(error)")
+                    observe?(false)
                 }
             }
         })
@@ -300,18 +306,18 @@ extension NetworkManager {
     
 }
 
-// Key mode returns the raw bytes of a 2xx without decoding, so the body must not decide success here.
-private struct IgnoredResponse: Decodable, Sendable {
-    init(from decoder: Decoder) throws {}
-}
+private struct IgnoredResponse: Decodable, Sendable {}
 
 @MainActor
 private final class HostProviderCall<Response: Decodable & Sendable> {
     private var settled = false
     private var deadline: DispatchWorkItem?
+    private let decode: @Sendable (Data) throws -> Response
     private let completion: @Sendable (Result<Response, NetworkError>) -> Void
 
-    init(completion: @escaping @Sendable (Result<Response, NetworkError>) -> Void) {
+    init(decode: @escaping @Sendable (Data) throws -> Response = { try JSONDecoder().decode(Response.self, from: $0) },
+         completion: @escaping @Sendable (Result<Response, NetworkError>) -> Void) {
+        self.decode = decode
         self.completion = completion
     }
 
@@ -336,7 +342,7 @@ private final class HostProviderCall<Response: Decodable & Sendable> {
                 return
             }
             do {
-                settle(.success(try JSONDecoder().decode(Response.self, from: response.body)))
+                settle(.success(try decode(response.body)))
             } catch {
                 settle(.failure(.decodingError(error)))
             }
