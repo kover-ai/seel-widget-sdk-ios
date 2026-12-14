@@ -160,6 +160,28 @@ extension NetworkManagerHostProviderTests {
         XCTAssertEqual(recorder.values.count, 1)
     }
 
+    func testCompletionIsReleasedAfterTheDeadlineWhenTheProviderKeepsItsCallback() {
+        manager.providerQuoteTimeout = 0.1
+        var held: ProviderCompletion?
+        SeelWidgetSDK.shared.configure(provider: FakeHostProvider { _, completion in held = completion })
+        weak var weakToken: CompletionToken?
+
+        let timedOut = expectation(description: "timed out")
+        autoreleasepool {
+            let token = CompletionToken()
+            weakToken = token
+            manager.createQuote(HostProviderFixtures.quoteRequest()) { _ in
+                _ = token
+                timedOut.fulfill()
+            }
+        }
+        wait(for: [timedOut], timeout: 2)
+        letStragglersArrive()
+
+        XCTAssertNotNil(held)
+        XCTAssertNil(weakToken)
+    }
+
     func testAnswerBeforeTheDeadlineIsNotFollowedByATimeout() {
         manager.providerQuoteTimeout = 0.2
         SeelWidgetSDK.shared.configure(provider: FakeHostProvider { _, completion in
@@ -207,3 +229,5 @@ extension NetworkManagerHostProviderTests {
         XCTAssertEqual(applied.values, ["second"])
     }
 }
+
+private final class CompletionToken: @unchecked Sendable {}
