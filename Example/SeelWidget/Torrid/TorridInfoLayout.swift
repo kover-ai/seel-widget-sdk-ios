@@ -62,7 +62,8 @@ public final class TorridInfoLayout: WFPInfoLayoutProvider {
         // Hugging the content height lets a short card shrink-wrap, while the required top and bottom bounds make a
         // tall one scroll.
         let hug = scroll.heightAnchor.constraint(equalTo: scroll.contentLayoutGuide.heightAnchor)
-        hug.priority = .defaultHigh
+        // Below the 750 that labels resist vertical compression at, so a tall card scrolls instead of squashing text.
+        hug.priority = UILayoutPriority(740)
         // Preferred width 420 yields to the required side margins on a phone, and content compresses instead of
         // pushing the card wider than the screen; on an iPad or in landscape the card stays at 420.
         let preferredWidth = card.widthAnchor.constraint(equalToConstant: 420)
@@ -112,7 +113,7 @@ public final class TorridInfoLayout: WFPInfoLayoutProvider {
     }
 
     private func icon(_ symbol: String, size: CGFloat) -> UIImageView {
-        let image = UIImage(systemName: symbol) ?? UIImage(systemName: "shippingbox")
+        let image = UIImage(systemName: symbol) ?? UIImage(systemName: "shippingbox") ?? UIImage(systemName: "cart") ?? UIImage(systemName: "circle")
         let view = UIImageView(image: image)
         view.tintColor = theme.colors.accent
         view.contentMode = .scaleAspectFit
@@ -222,10 +223,20 @@ public final class TorridInfoLayout: WFPInfoLayoutProvider {
         stack.spacing = 8
         stack.isLayoutMarginsRelativeArrangement = true
         stack.layoutMargins = UIEdgeInsets(top: 14, left: 14, bottom: 14, right: 14)
-        stack.layer.borderWidth = 1
-        stack.layer.borderColor = theme.colors.cardBorder.cgColor
-        stack.layer.cornerRadius = 4
-        return stack
+        // A UIStackView draws no layer border or fill before iOS 14, so the outline lives on a plain container.
+        let box = UIView()
+        box.layer.borderWidth = 1
+        box.layer.borderColor = theme.colors.cardBorder.cgColor
+        box.layer.cornerRadius = 4
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        box.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: box.topAnchor),
+            stack.bottomAnchor.constraint(equalTo: box.bottomAnchor),
+            stack.leadingAnchor.constraint(equalTo: box.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: box.trailingAnchor),
+        ])
+        return box
     }
 
     private func makeFooter(actions: WFPInfoLayoutActions) -> UIView {
@@ -241,7 +252,8 @@ public final class TorridInfoLayout: WFPInfoLayoutProvider {
         }
         // Attribution gives way first on a narrow phone so a legal link is never clipped.
         let poweredBy = TorridCardParts.poweredByLabel(theme: theme, size: 11)
-        poweredBy.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        // Below the links' 250, so the attribution is the one that gives way.
+        poweredBy.setContentCompressionResistancePriority(UILayoutPriority(249), for: .horizontal)
         poweredBy.adjustsFontSizeToFitWidth = true
         poweredBy.minimumScaleFactor = 0.8
         let spacer = UIView()
@@ -263,7 +275,6 @@ public final class TorridInfoLayout: WFPInfoLayoutProvider {
         divider.heightAnchor.constraint(equalToConstant: 1).isActive = true
         let footer = UIStackView(arrangedSubviews: [divider, row])
         footer.axis = .vertical
-        footer.backgroundColor = theme.colors.cardBackground
         return footer
     }
 
