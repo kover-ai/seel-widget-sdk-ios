@@ -9,6 +9,11 @@ class NetworkManager {
     
     // MARK: - Private Properties
     private let seelWidgetSDK: SeelWidgetSDK
+
+    // Shared so provider mode cannot drift from the key-mode quote timeout.
+    static let quoteTimeout: TimeInterval = 5.0
+    // A var so tests can use a short deadline.
+    var providerQuoteTimeout: TimeInterval = NetworkManager.quoteTimeout
     
     // MARK: - Initialization
     private init() {
@@ -149,8 +154,12 @@ class NetworkManager {
 extension NetworkManager {
     
     public func createQuote(_ quote: QuotesRequest, completion: @escaping @Sendable (Result<QuotesResponse, NetworkError>) -> Void) {
+        if let provider = seelWidgetSDK.hostProvider {
+            createQuote(quote, through: provider, completion: completion)
+            return
+        }
         post(
-            timeoutInterval: 5.0,
+            timeoutInterval: NetworkManager.quoteTimeout,
             endpoint: "/v1/ecommerce/quotes",
             requestBody: quote,
             responseType: QuotesResponse.self
@@ -158,6 +167,26 @@ extension NetworkManager {
             DispatchQueue.main.async {
                 completion(result)
             }
+        }
+    }
+    
+    private func createQuote(
+        _ quote: QuotesRequest,
+        through provider: SeelHostProvider,
+        completion: @escaping @Sendable (Result<QuotesResponse, NetworkError>) -> Void
+    ) {
+        // Same body code as key mode (Request.request), so the two modes send the same JSON.
+        guard let parameters = quote.toDictionary(),
+              let body = try? JSONSerialization.data(withJSONObject: parameters) else {
+            let error = NSError(domain: "NetworkManager", code: -1, userInfo: [NSLocalizedDescriptionKey: "Failed to convert request body to dictionary"])
+            DispatchQueue.main.async { completion(.failure(.networkError(error))) }
+            return
+        }
+        let request = SeelHostRequest(operation: .quote, path: "/v1/ecommerce/quotes", body: body, apiVersion: Constants.version)
+        let call = HostProviderCall<QuotesResponse>(completion: completion)
+        call.armDeadline(after: providerQuoteTimeout)
+        provider.send(request) { result in
+            Task { @MainActor in call.receive(result) }
         }
     }
     
@@ -203,4 +232,51 @@ extension NetworkManager {
         }
     }
     
+}
+
+@MainActor
+private final class HostProviderCall<Response: Decodable & Sendable> {
+    private var settled = false
+    private var deadline: DispatchWorkItem?
+    private let completion: @Sendable (Result<Response, NetworkError>) -> Void
+
+    init(completion: @escaping @Sendable (Result<Response, NetworkError>) -> Void) {
+        self.completion = completion
+    }
+
+    // Strong self on purpose: a provider that drops its completion must still hit the deadline.
+    func armDeadline(after seconds: TimeInterval) {
+        let item = DispatchWorkItem {
+            Task { @MainActor in
+                self.settle(.failure(.networkError(URLError(.timedOut))))
+            }
+        }
+        deadline = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: item)
+    }
+
+    func receive(_ result: Result<SeelHostResponse, Error>) {
+        switch result {
+        case .failure(let error):
+            settle(.failure(.networkError(error)))
+        case .success(let response):
+            guard (200...299).contains(response.statusCode) else {
+                settle(.failure(.serverError(response.statusCode)))
+                return
+            }
+            do {
+                settle(.success(try JSONDecoder().decode(Response.self, from: response.body)))
+            } catch {
+                settle(.failure(.decodingError(error)))
+            }
+        }
+    }
+
+    private func settle(_ result: Result<Response, NetworkError>) {
+        guard !settled else { return }
+        settled = true
+        deadline?.cancel()
+        deadline = nil
+        completion(result)
+    }
 }
