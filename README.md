@@ -523,7 +523,7 @@ Rules for `send`:
 Your endpoint receives `{ operation, path, body, apiVersion }` (`body` is the JSON text to forward) and must:
 
 1. Authenticate the caller with your own app auth.
-2. Allow only these paths, matching the operation, and reject everything else (never act as an open proxy): `/v1/ecommerce/quotes`, `/v1/ecommerce/events`, `/v1/ecommerce/user-configs/{user_id}`. The iOS SDK sends all three.
+2. Allow only these paths, matching the operation, and reject everything else (never act as an open proxy): `quote` -> `/v1/ecommerce/quotes`, `event` -> `/v1/ecommerce/events`, `user_config` -> `/v1/ecommerce/user-configs/{user_id}`. The iOS SDK sends all three. The SDK already percent-encodes `{user_id}`: match it as one path segment and append the path to the Seel host exactly as received. Never decode or re-encode it, or an id containing `%2F` or `%3F` could change the forwarded path or query.
 3. Pick the Seel host for the environment. Quotes and user configs go to `https://api.seel.com` (test: `https://api-test.seel.com`). Events go to `https://log.seel.com` (test: `https://log-test.seel.com`).
 4. POST the `body` unchanged with these headers:
    - `Content-Type: application/json`
