@@ -1,11 +1,7 @@
 import UIKit
 import SnapKit
 
-/// Opt-in pop-out presentation of the WFP info content (experimental public API; may change).
-///
-/// A card sized to its content floats over a dimmed backdrop; the close icon and a tap on the backdrop dismiss it.
-/// Assign it to `SeelWFPView.customInfoLayoutProvider`. Nothing selects it by default, so the full-screen
-/// `DefaultWFPInfoLayout` and the EBTH layout are unchanged.
+/// Opt-in pop-out card (experimental public API). Nothing selects it by default, so `DefaultWFPInfoLayout` and the EBTH layout are unchanged.
 public final class CardWFPInfoLayout: WFPInfoLayoutProvider {
 
     private let theme: SeelTheme
