@@ -269,7 +269,7 @@ extension NetworkManager {
     }
 
     private func postUserConfig(_ body: UserConfigRequest, userID: String, through provider: SeelHostProvider) {
-        // Contract s2: only RFC 3986 unreserved characters stay literal, so "/", "?" and "#" in an id cannot change the path.
+        // Only RFC 3986 unreserved characters stay literal, so "/", "?" and "#" in an id cannot change the path.
         let unreserved = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~")
         guard let encodedID = userID.addingPercentEncoding(withAllowedCharacters: unreserved),
               let request = hostRequest(operation: .userConfig, path: "/v1/ecommerce/user-configs/\(encodedID)", body: body) else {
