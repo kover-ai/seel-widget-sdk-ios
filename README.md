@@ -285,7 +285,10 @@ SeelWidgetSDK.shared.createEvents(eventRequest) { result in
 #### Methods
 
 ```swift
-// Configure SDK
+// Configure SDK with a server-side provider (recommended)
+func configure(provider: SeelHostProvider, environment: SeelEnvironment = .production)
+
+// Deprecated: ships the key in the app
 func configure(apiKey: String, environment: SeelEnvironment = .production)
 
 // Send events
@@ -461,7 +464,7 @@ extraInfo: [
 
 ## Server-side provider (recommended)
 
-An API key shipped in an app can be extracted by anyone who has the app. In provider mode the SDK never sees the Seel API key: it hands each Seel call to a provider you write, your provider sends it to your own backend, and your backend talks to Seel.
+An API key shipped in an app can be extracted by anyone who has the app. In provider mode the SDK never sees the Seel API key: it hands each Seel call to a provider you write, your provider sends it to your own backend, and your backend talks to Seel. In provider mode `environment` does not pick the Seel host, your backend does: point test builds at a backend that uses the test hosts.
 
 ### 1. App: write a provider
 
@@ -523,7 +526,7 @@ Rules for `send`:
 Your endpoint receives `{ operation, path, body, apiVersion }` (`body` is the JSON text to forward) and must:
 
 1. Authenticate the caller with your own app auth.
-2. Allow only these paths, matching the operation, and reject everything else (never act as an open proxy): `quote` -> `/v1/ecommerce/quotes`, `event` -> `/v1/ecommerce/events`, `user_config` -> `/v1/ecommerce/user-configs/{user_id}`. The iOS SDK sends all three. The SDK already percent-encodes `{user_id}`: match it as one path segment and append the path to the Seel host exactly as received. Never decode or re-encode it, or an id containing `%2F` or `%3F` could change the forwarded path or query.
+2. Allow only these paths, matching the operation, and reject everything else (never act as an open proxy): `quote` -> `/v1/ecommerce/quotes`, `event` -> `/v1/ecommerce/events`, `user_config` -> `/v1/ecommerce/user-configs/{user_id}`. The iOS SDK sends all three. The SDK already percent-encodes `{user_id}`: match it as one path segment and append the path to the Seel host exactly as received. Never decode or re-encode it, or an id containing `%2F` or `%3F` could change the forwarded path or query. For `user_config`, also check that the user id in the path belongs to the signed-in session before forwarding, or any caller could change another user's opt-out.
 3. Pick the Seel host for the environment. Quotes and user configs go to `https://api.seel.com` (test: `https://api-test.seel.com`). Events go to `https://log.seel.com` (test: `https://log-test.seel.com`).
 4. POST the `body` unchanged with these headers:
    - `Content-Type: application/json`

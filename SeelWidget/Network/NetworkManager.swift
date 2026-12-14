@@ -180,14 +180,11 @@ extension NetworkManager {
         through provider: SeelHostProvider,
         completion: @escaping @Sendable (Result<QuotesResponse, NetworkError>) -> Void
     ) {
-        // Same body code as key mode (Request.request), so the two modes send the same JSON.
-        guard let parameters = quote.toDictionary(),
-              let body = try? JSONSerialization.data(withJSONObject: parameters) else {
+        guard let request = hostRequest(operation: .quote, path: "/v1/ecommerce/quotes", body: quote) else {
             let error = NSError(domain: "NetworkManager", code: -1, userInfo: [NSLocalizedDescriptionKey: "Failed to convert request body to dictionary"])
             DispatchQueue.main.async { completion(.failure(.networkError(error))) }
             return
         }
-        let request = SeelHostRequest(operation: .quote, path: "/v1/ecommerce/quotes", body: body, apiVersion: Constants.version)
         let call = HostProviderCall<QuotesResponse>(completion: completion)
         call.armDeadline(after: providerQuoteTimeout)
         provider.send(request) { result in
@@ -272,7 +269,7 @@ extension NetworkManager {
     }
 
     private func postUserConfig(_ body: UserConfigRequest, userID: String, through provider: SeelHostProvider) {
-        // Contract s2: only RFC 3986 unreserved characters stay literal, so "/", "?" and "#" in an id cannot change the path.
+        // Only RFC 3986 unreserved characters stay literal, so "/", "?" and "#" in an id cannot change the path.
         let unreserved = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~")
         guard let encodedID = userID.addingPercentEncoding(withAllowedCharacters: unreserved),
               let request = hostRequest(operation: .userConfig, path: "/v1/ecommerce/user-configs/\(encodedID)", body: body) else {
@@ -313,7 +310,8 @@ private final class HostProviderCall<Response: Decodable & Sendable> {
     private var settled = false
     private var deadline: DispatchWorkItem?
     private let decode: @Sendable (Data) throws -> Response
-    private let completion: @Sendable (Result<Response, NetworkError>) -> Void
+    // Cleared on settle: a provider that keeps its unanswered callback must not keep the integrator's closure alive.
+    private var completion: (@Sendable (Result<Response, NetworkError>) -> Void)?
 
     init(decode: @escaping @Sendable (Data) throws -> Response = { try JSONDecoder().decode(Response.self, from: $0) },
          completion: @escaping @Sendable (Result<Response, NetworkError>) -> Void) {
@@ -333,6 +331,7 @@ private final class HostProviderCall<Response: Decodable & Sendable> {
     }
 
     func receive(_ result: Result<SeelHostResponse, Error>) {
+        guard !settled else { return }
         switch result {
         case .failure(let error):
             settle(.failure(.networkError(error)))
@@ -350,8 +349,9 @@ private final class HostProviderCall<Response: Decodable & Sendable> {
     }
 
     private func settle(_ result: Result<Response, NetworkError>) {
-        guard !settled else { return }
+        guard !settled, let completion = completion else { return }
         settled = true
+        self.completion = nil
         deadline?.cancel()
         deadline = nil
         completion(result)

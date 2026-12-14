@@ -9,7 +9,7 @@
 import UIKit
 import SeelWidget
 
-// Set to false to use the key configure below.
+// Set to false to use the key configure below and in ViewController. The last configure wins, so both must be skipped to keep the fake.
 let useFakeProvider = true
 
 // Lives in this file because a new file would need an Example target edit in project.pbxproj.
