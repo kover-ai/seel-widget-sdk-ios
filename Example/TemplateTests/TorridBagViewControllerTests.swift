@@ -37,7 +37,7 @@ final class TorridBagViewControllerTests: XCTestCase {
 
     func testCardsOpenLearnMoreAsAPopOutCard() throws {
         let (_, _, card) = try loadedBag()
-        XCTAssertTrue(card.customInfoLayoutProvider is CardWFPInfoLayout)
+        XCTAssertTrue(card.customInfoLayoutProvider is TorridInfoLayout)
     }
 
     func testCheckoutPlusTapOptsInAndNavigatesOnce() throws {

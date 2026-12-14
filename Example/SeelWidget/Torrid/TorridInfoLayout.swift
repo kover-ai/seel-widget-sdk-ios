@@ -1,0 +1,289 @@
+import UIKit
+import SeelWidget
+
+// Set on the Torrid cards only, so the SDK's default full-screen info screen stays as it is for every other brand.
+// The coverage copy follows the Torrid design and is not read from the quote, so Torrid edits it here.
+public final class TorridInfoLayout: WFPInfoLayoutProvider {
+
+    private let theme: SeelTheme
+
+    public init(theme: SeelTheme = TorridTheme.make()) {
+        self.theme = theme
+    }
+
+    // overFullScreen keeps the presenting screen alive underneath, which the opt-in mirror relies on.
+    public var preferredPresentationStyle: UIModalPresentationStyle { .overFullScreen }
+
+    private static let covered: [(symbol: String, title: String, text: String)] = [
+        ("shippingbox", "Defective", "Product damaged during shipping or delivery."),
+        ("mappin.and.ellipse", "Not delivered", "The package was lost or never arrived."),
+        ("clock", "Significantly delayed", "Shipment is significantly delayed beyond the promised delivery date."),
+        ("box.truck", "Free return shipping", "Get your return shipping cost covered."),
+        ("calendar", "Extended returns",
+         "Enjoy an extra 30 days to return your items. Returns after the standard 60-day return window must be shipped back and cannot be returned in-store."),
+    ]
+    private static let tiles: [(symbol: String, title: String, text: String)] = [
+        ("bolt", "Instant resolution", "Quick resolution in just a few clicks."),
+        ("headphones", "24/7 support", "Get help anytime with fast response."),
+    ]
+
+    public func buildLayout(
+        in viewController: UIViewController,
+        quoteResponse: QuotesResponse?,
+        actions: WFPInfoLayoutActions
+    ) {
+        let view = viewController.view!
+        view.backgroundColor = UIColor.black.withAlphaComponent(0.6)
+
+        // A sibling behind the card rather than a gesture on the root, so taps inside the card never dismiss.
+        let backdrop = UIButton(type: .custom)
+        backdrop.isAccessibilityElement = false
+        backdrop.addClosure(actions.onClose)
+
+        let card = UIView()
+        card.backgroundColor = theme.colors.cardBackground
+        card.layer.cornerRadius = 8
+        card.layer.borderWidth = 1
+        card.layer.borderColor = theme.colors.cardBorder.cgColor
+        card.clipsToBounds = true
+
+        let header = makeHeader(quoteResponse: quoteResponse, actions: actions)
+        let footer = makeFooter(actions: actions)
+        let scroll = UIScrollView()
+        scroll.showsHorizontalScrollIndicator = false
+        let content = makeContent()
+
+        [backdrop, card].forEach { view.addSubview($0) }
+        [header, scroll, footer].forEach { card.addSubview($0) }
+        scroll.addSubview(content)
+        [backdrop, card, header, scroll, footer, content].forEach { $0.translatesAutoresizingMaskIntoConstraints = false }
+
+        let safe = view.safeAreaLayoutGuide
+        // Hugging the content height lets a short card shrink-wrap, while the required top and bottom bounds make a
+        // tall one scroll.
+        let hug = scroll.heightAnchor.constraint(equalTo: scroll.contentLayoutGuide.heightAnchor)
+        hug.priority = .defaultHigh
+        let sides = [
+            card.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: 20),
+            card.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -20),
+        ]
+        sides.forEach { $0.priority = .defaultHigh }
+
+        NSLayoutConstraint.activate(sides + [
+            hug,
+            backdrop.topAnchor.constraint(equalTo: view.topAnchor),
+            backdrop.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            backdrop.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            backdrop.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            card.centerXAnchor.constraint(equalTo: safe.centerXAnchor),
+            card.centerYAnchor.constraint(equalTo: safe.centerYAnchor),
+            // Capped so an iPad or landscape card stays a card instead of stretching edge to edge.
+            card.widthAnchor.constraint(lessThanOrEqualToConstant: 420),
+            card.topAnchor.constraint(greaterThanOrEqualTo: safe.topAnchor, constant: 20),
+            card.bottomAnchor.constraint(lessThanOrEqualTo: safe.bottomAnchor, constant: -20),
+            header.topAnchor.constraint(equalTo: card.topAnchor),
+            header.leadingAnchor.constraint(equalTo: card.leadingAnchor),
+            header.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            scroll.topAnchor.constraint(equalTo: header.bottomAnchor),
+            scroll.leadingAnchor.constraint(equalTo: card.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            scroll.bottomAnchor.constraint(equalTo: footer.topAnchor),
+            footer.leadingAnchor.constraint(equalTo: card.leadingAnchor),
+            footer.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            footer.bottomAnchor.constraint(equalTo: card.bottomAnchor),
+            content.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor),
+            content.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor),
+            content.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor),
+            content.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor),
+            content.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor),
+        ])
+    }
+
+    private func label(_ text: String, size: CGFloat, weight: UIFont.Weight, color: UIColor) -> UILabel {
+        let label = UILabel()
+        label.text = text
+        label.font = .systemFont(ofSize: size, weight: weight)
+        label.textColor = color
+        label.numberOfLines = 0
+        return label
+    }
+
+    private func icon(_ symbol: String, size: CGFloat) -> UIImageView {
+        let image = UIImage(systemName: symbol) ?? UIImage(systemName: "shippingbox")
+        let view = UIImageView(image: image)
+        view.tintColor = theme.colors.accent
+        view.contentMode = .scaleAspectFit
+        // The row title carries the meaning; the icon is decoration.
+        view.isAccessibilityElement = false
+        view.setContentHuggingPriority(.required, for: .horizontal)
+        view.widthAnchor.constraint(equalToConstant: size).isActive = true
+        view.heightAnchor.constraint(equalToConstant: size).isActive = true
+        return view
+    }
+
+    private func makeHeader(quoteResponse: QuotesResponse?, actions: WFPInfoLayoutActions) -> UIView {
+        let header = UIView()
+        header.backgroundColor = theme.colors.cardHeaderBackground
+
+        let wordmark = UILabel()
+        wordmark.attributedText = NSAttributedString(string: "TORRID", attributes: [
+            .font: UIFont.systemFont(ofSize: 22, weight: .bold),
+            .foregroundColor: theme.colors.textPrimary,
+            .kern: 5,
+        ])
+
+        let close = UIButton(type: .custom)
+        close.setImage(Self.closeGlyph(color: theme.colors.textPrimary), for: .normal)
+        close.accessibilityLabel = "Close"
+        close.addClosure(actions.onClose)
+
+        let mark = icon("checkmark.shield", size: 26)
+        let title = label(
+            quoteResponse.map { TorridCardParts.titleText($0, theme: theme) } ?? "Worry-Free Purchase®",
+            size: 18, weight: .bold, color: theme.colors.textPrimary)
+        title.numberOfLines = 0
+        title.accessibilityTraits = .header
+        let titleRow = UIStackView(arrangedSubviews: [mark, title])
+        titleRow.spacing = 8
+        titleRow.alignment = .center
+
+        let tagline = label("We've got you covered for complete peace of mind.", size: 13, weight: .regular, color: theme.colors.textPrimary)
+        tagline.textAlignment = .center
+
+        let centered = UIStackView(arrangedSubviews: [titleRow, tagline])
+        centered.axis = .vertical
+        centered.alignment = .center
+        centered.spacing = 4
+
+        [wordmark, close, centered].forEach {
+            $0.translatesAutoresizingMaskIntoConstraints = false
+            header.addSubview($0)
+        }
+        NSLayoutConstraint.activate([
+            wordmark.leadingAnchor.constraint(equalTo: header.leadingAnchor, constant: 20),
+            wordmark.centerYAnchor.constraint(equalTo: close.centerYAnchor),
+            close.topAnchor.constraint(equalTo: header.topAnchor, constant: 4),
+            close.trailingAnchor.constraint(equalTo: header.trailingAnchor, constant: -4),
+            // 44pt is the minimum touch target.
+            close.widthAnchor.constraint(equalToConstant: 44),
+            close.heightAnchor.constraint(equalToConstant: 44),
+            centered.topAnchor.constraint(equalTo: close.bottomAnchor, constant: 0),
+            centered.leadingAnchor.constraint(equalTo: header.leadingAnchor, constant: 16),
+            centered.trailingAnchor.constraint(equalTo: header.trailingAnchor, constant: -16),
+            centered.bottomAnchor.constraint(equalTo: header.bottomAnchor, constant: -16),
+        ])
+        return header
+    }
+
+    private func makeContent() -> UIView {
+        let heading = label("What's covered", size: 18, weight: .bold, color: theme.colors.textPrimary)
+        heading.accessibilityTraits = .header
+
+        var rows: [UIView] = [heading]
+        for item in Self.covered {
+            let text = textBlock(item.title, item.text, titleSize: 16)
+            let row = UIStackView(arrangedSubviews: [icon(item.symbol, size: 24), text])
+            row.spacing = 14
+            row.alignment = .top
+            rows.append(row)
+        }
+        let tileViews = Self.tiles.map(tile)
+        let tileRow = UIStackView(arrangedSubviews: tileViews)
+        tileRow.spacing = 12
+        tileRow.distribution = .fillEqually
+        rows.append(tileRow)
+
+        let stack = UIStackView(arrangedSubviews: rows)
+        stack.axis = .vertical
+        stack.spacing = 18
+        stack.setCustomSpacing(22, after: rows[rows.count - 2])
+        stack.isLayoutMarginsRelativeArrangement = true
+        stack.layoutMargins = UIEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
+        return stack
+    }
+
+    private func textBlock(_ title: String, _ text: String, titleSize: CGFloat) -> UIView {
+        let stack = UIStackView(arrangedSubviews: [
+            label(title, size: titleSize, weight: .bold, color: theme.colors.textPrimary),
+            label(text, size: 14, weight: .regular, color: theme.colors.textSecondary),
+        ])
+        stack.axis = .vertical
+        stack.spacing = 2
+        return stack
+    }
+
+    private func tile(_ item: (symbol: String, title: String, text: String)) -> UIView {
+        let stack = UIStackView(arrangedSubviews: [icon(item.symbol, size: 22), textBlock(item.title, item.text, titleSize: 15)])
+        stack.axis = .vertical
+        stack.alignment = .leading
+        stack.spacing = 8
+        stack.isLayoutMarginsRelativeArrangement = true
+        stack.layoutMargins = UIEdgeInsets(top: 14, left: 14, bottom: 14, right: 14)
+        stack.layer.borderWidth = 1
+        stack.layer.borderColor = theme.colors.cardBorder.cgColor
+        stack.layer.cornerRadius = 4
+        return stack
+    }
+
+    private func makeFooter(actions: WFPInfoLayoutActions) -> UIView {
+        func link(_ text: String, _ action: @escaping () -> Void) -> UIButton {
+            let button = UIButton(type: .custom)
+            button.setAttributedTitle(
+                TorridCardParts.underlined(text, font: .systemFont(ofSize: 14), color: theme.colors.link), for: .normal)
+            button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+            button.addClosure(action)
+            return button
+        }
+        let spacer = UIView()
+        spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        let row = UIStackView(arrangedSubviews: [
+            link("Privacy Policy", actions.onPrivacyPolicy),
+            link("Terms of Service", actions.onTerms),
+            spacer,
+            TorridCardParts.poweredByLabel(theme: theme, size: 12),
+        ])
+        row.spacing = 20
+        row.alignment = .center
+        row.isLayoutMarginsRelativeArrangement = true
+        row.layoutMargins = UIEdgeInsets(top: 4, left: 20, bottom: 4, right: 20)
+
+        let divider = UIView()
+        divider.backgroundColor = theme.colors.cardBorder
+        divider.heightAnchor.constraint(equalToConstant: 1).isActive = true
+        let footer = UIStackView(arrangedSubviews: [divider, row])
+        footer.axis = .vertical
+        footer.backgroundColor = theme.colors.cardBackground
+        return footer
+    }
+
+    private static func closeGlyph(color: UIColor) -> UIImage {
+        let size = CGSize(width: 16, height: 16)
+        return UIGraphicsImageRenderer(size: size).image { _ in
+            let path = UIBezierPath()
+            path.move(to: .zero)
+            path.addLine(to: CGPoint(x: size.width, y: size.height))
+            path.move(to: CGPoint(x: size.width, y: 0))
+            path.addLine(to: CGPoint(x: 0, y: size.height))
+            path.lineWidth = 2
+            color.setStroke()
+            path.stroke()
+        }
+    }
+}
+
+private final class ClosureTarget: NSObject {
+    private let handler: () -> Void
+    init(_ handler: @escaping () -> Void) { self.handler = handler }
+    @objc func invoke() { handler() }
+}
+
+nonisolated(unsafe) private var closureTargetKey: UInt8 = 0
+
+private extension UIButton {
+    // The SDK's own tap helper is internal, and UIAction needs iOS 14 while the package supports 13.
+    func addClosure(_ handler: @escaping () -> Void) {
+        let target = ClosureTarget(handler)
+        addTarget(target, action: #selector(ClosureTarget.invoke), for: .touchUpInside)
+        objc_setAssociatedObject(self, &closureTargetKey, target, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+    }
+}

@@ -65,7 +65,7 @@ enum TorridScreenLayout {
         let view = SeelWFPView(frame: .zero)
         view.backgroundColor = .clear
         view.customLayoutProvider = provider
-        view.customInfoLayoutProvider = CardWFPInfoLayout(theme: TorridTheme.make())
+        view.customInfoLayoutProvider = TorridInfoLayout()
         return view
     }
 }
