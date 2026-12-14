@@ -14,6 +14,9 @@ class NetworkManager {
     static let quoteTimeout: TimeInterval = 5.0
     // A var so tests can use a short deadline.
     var providerQuoteTimeout: TimeInterval = NetworkManager.quoteTimeout
+    // Events and user configs: 30 s is the key-mode default RequestConfiguration timeout.
+    static let eventTimeout: TimeInterval = 30.0
+    var providerEventTimeout: TimeInterval = NetworkManager.eventTimeout
     
     // MARK: - Initialization
     private init() {
@@ -191,8 +194,13 @@ extension NetworkManager {
     }
     
     public func createEvents(_ event: EventsRequest, completion: @escaping @Sendable (Result<EventsResponse, NetworkError>) -> Void) {
+        if let provider = seelWidgetSDK.hostProvider {
+            createEvents(event, through: provider, completion: completion)
+            return
+        }
         post(
             baseURL: logBaseURL,
+            timeoutInterval: NetworkManager.eventTimeout,
             endpoint: "/v1/ecommerce/events",
             requestBody: event,
             responseType: EventsResponse.self
@@ -201,6 +209,30 @@ extension NetworkManager {
                 completion(result)
             }
         }
+    }
+
+    private func createEvents(
+        _ event: EventsRequest,
+        through provider: SeelHostProvider,
+        completion: @escaping @Sendable (Result<EventsResponse, NetworkError>) -> Void
+    ) {
+        guard let request = hostRequest(operation: .event, path: "/v1/ecommerce/events", body: event) else {
+            let error = NSError(domain: "NetworkManager", code: -1, userInfo: [NSLocalizedDescriptionKey: "Failed to convert request body to dictionary"])
+            DispatchQueue.main.async { completion(.failure(.networkError(error))) }
+            return
+        }
+        let call = HostProviderCall<EventsResponse>(completion: completion)
+        call.armDeadline(after: providerEventTimeout)
+        provider.send(request) { result in
+            Task { @MainActor in call.receive(result) }
+        }
+    }
+
+    // Same dictionary + JSONSerialization path as key mode (Request.request), so both modes send the same JSON.
+    private func hostRequest<Body: Codable>(operation: SeelHostOperation, path: String, body: Body) -> SeelHostRequest? {
+        guard let parameters = body.toDictionary(),
+              let data = try? JSONSerialization.data(withJSONObject: parameters) else { return nil }
+        return SeelHostRequest(operation: operation, path: path, body: data, apiVersion: Constants.version)
     }
     
     /// POST /v1/ecommerce/user-configs/{user_id}
