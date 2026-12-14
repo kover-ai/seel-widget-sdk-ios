@@ -47,7 +47,6 @@ public class SeelWidgetSDK {
         return _provider
     }
     
-    /// Check if configured (apiKey must be non-nil and non-empty)
     public var isConfigured: Bool {
         if _provider != nil { return true }
         guard let key = _apiKey else { return false }
