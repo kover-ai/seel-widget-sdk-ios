@@ -33,6 +33,7 @@ public final class TorridCheckoutViewController: UIViewController {
         super.viewDidLoad()
         reviewHeading.text = "Review"
         reviewHeading.font = .systemFont(ofSize: 16, weight: .bold)
+        reviewHeading.textColor = TorridTheme.make().colors.textPrimary
         reviewCard.accessibilityIdentifier = "torrid.checkout.review"
         // The info screen belongs to the SDK card, so the review card's Learn more opens it there.
         reviewLayout.buildLayout(in: reviewCard, actions: WFPWidgetLayoutActions(

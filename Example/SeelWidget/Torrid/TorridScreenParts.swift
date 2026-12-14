@@ -12,7 +12,11 @@ final class TorridSummaryStack: UIStackView {
                 let title = UILabel(), amount = UILabel()
                 title.text = row.title
                 amount.text = row.amount
-                [title, amount].forEach { $0.font = font }
+                // The screen background is fixed white, so a dynamic label colour would turn white in dark mode.
+                [title, amount].forEach {
+                    $0.font = font
+                    $0.textColor = TorridTheme.make().colors.textPrimary
+                }
                 amount.textAlignment = .right
                 amount.accessibilityIdentifier = "torrid.summary.\(index)"
                 let line = UIStackView(arrangedSubviews: [title, amount])

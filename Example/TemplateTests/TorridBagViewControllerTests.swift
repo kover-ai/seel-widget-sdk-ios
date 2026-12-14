@@ -368,6 +368,37 @@ final class TorridBagViewControllerTests: XCTestCase {
         XCTAssertTrue(state.isLoading)
         XCTAssertEqual(state.quote?.price, 1.98)
     }
+
+    func testBagCardFollowsTheHolderWhenTheQuoteChangesElsewhere() throws {
+        let state = TorridBagState()
+        let (bag, _, card) = try loadedBag(state)
+        card.applyQuoteResult(.success(try S.quote()))
+        let title = try XCTUnwrap(S.find(UILabel.self, id: "torrid.cart.title", in: card))
+        XCTAssertTrue(title.text?.contains("$1.98") == true)
+
+        state.setQuote(try S.quote(price: "2.50"))
+        XCTAssertTrue(title.text?.contains("$2.50") == true)
+        XCTAssertFalse(card.isHidden)
+
+        state.setQuote(nil)
+        XCTAssertTrue(card.isHidden)
+        XCTAssertEqual(amounts(bag.view, count: 2), ["$211.87", "$211.87"])
+    }
+
+    func testSummaryAndReviewHeadingUseTheThemeTextColourInDarkMode() throws {
+        let state = TorridBagState(quote: try S.quote())
+        state.setOptedIn(true)
+        let (checkout, _) = try loadedCheckout(state)
+        let dark = UITraitCollection(userInterfaceStyle: .dark)
+        let expected = TorridTheme.make().colors.textPrimary.resolvedColor(with: dark)
+
+        for index in 0..<3 {
+            let amount = try XCTUnwrap(S.find(UILabel.self, id: "torrid.summary.\(index)", in: checkout.view))
+            XCTAssertEqual(amount.textColor.resolvedColor(with: dark), expected)
+        }
+        let heading = try XCTUnwrap(S.findAll(UILabel.self, in: checkout.view).first { $0.text == "Review" })
+        XCTAssertEqual(heading.textColor.resolvedColor(with: dark), expected)
+    }
 }
 
 private extension String {
