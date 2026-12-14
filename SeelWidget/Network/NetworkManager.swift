@@ -180,14 +180,11 @@ extension NetworkManager {
         through provider: SeelHostProvider,
         completion: @escaping @Sendable (Result<QuotesResponse, NetworkError>) -> Void
     ) {
-        // Same body code as key mode (Request.request), so the two modes send the same JSON.
-        guard let parameters = quote.toDictionary(),
-              let body = try? JSONSerialization.data(withJSONObject: parameters) else {
+        guard let request = hostRequest(operation: .quote, path: "/v1/ecommerce/quotes", body: quote) else {
             let error = NSError(domain: "NetworkManager", code: -1, userInfo: [NSLocalizedDescriptionKey: "Failed to convert request body to dictionary"])
             DispatchQueue.main.async { completion(.failure(.networkError(error))) }
             return
         }
-        let request = SeelHostRequest(operation: .quote, path: "/v1/ecommerce/quotes", body: body, apiVersion: Constants.version)
         let call = HostProviderCall<QuotesResponse>(completion: completion)
         call.armDeadline(after: providerQuoteTimeout)
         provider.send(request) { result in
