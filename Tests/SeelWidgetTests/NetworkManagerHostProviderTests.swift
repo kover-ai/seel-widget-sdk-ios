@@ -13,8 +13,12 @@ final class NetworkManagerHostProviderTests: XCTestCase {
 
     override func tearDown() async throws {
         Request.protocolClasses = nil
-        manager.providerQuoteTimeout = 5.0
+        manager.providerQuoteTimeout = NetworkManager.quoteTimeout
         configureSDK(apiKey: "")
+    }
+
+    func testProviderQuoteDeadlineMatchesTheKeyModeTimeout() {
+        XCTAssertEqual(NetworkManager.quoteTimeout, 5.0)
     }
 
     private func createQuote() -> Recorder<Result<QuotesResponse, NetworkError>> {

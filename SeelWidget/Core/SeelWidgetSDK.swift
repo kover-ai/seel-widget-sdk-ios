@@ -19,21 +19,14 @@ public class SeelWidgetSDK {
     
     // MARK: - Public Methods
     
-    /// Configure SeelWidgetSDK with a host provider that forwards Seel calls through the host's own backend.
-    /// The SDK then holds no Seel API key. Replaces any earlier key or provider.
-    /// - Parameters:
-    ///   - provider: Host object that sends each request to the host backend
-    ///   - environment: Environment (optional, defaults to production); in provider mode the host backend picks the Seel environment
+    /// Replaces any earlier key or provider. In provider mode the host backend picks the Seel environment.
     public func configure(provider: SeelHostProvider, environment: SeelEnvironment = .production) {
         self._provider = provider
         self._apiKey = nil
         self._environment = environment
     }
 
-    /// Configure SeelWidgetSDK with an API key. Replaces any earlier provider.
-    /// - Parameters:
-    ///   - apiKey: API key
-    ///   - environment: Environment (optional, defaults to production)
+    /// Replaces any earlier provider.
     @available(*, deprecated, message: "Ship the Seel API key on your server: use configure(provider:environment:)")
     public func configure(apiKey: String, environment: SeelEnvironment = .production) {
         self._apiKey = apiKey

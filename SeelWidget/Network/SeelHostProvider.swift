@@ -23,7 +23,6 @@ public struct SeelHostOperation: RawRepresentable, Hashable, Sendable {
     public static let userConfig = SeelHostOperation(rawValue: "user_config")
 }
 
-/// The call the host forwards to Seel: the path has no host, and the body is the JSON the SDK would send itself.
 public struct SeelHostRequest: Sendable {
     public let operation: SeelHostOperation
     public let path: String
@@ -38,7 +37,6 @@ public struct SeelHostRequest: Sendable {
     }
 }
 
-/// Seel's HTTP status code and raw body, relayed unchanged by the host backend.
 public struct SeelHostResponse: Sendable {
     public let statusCode: Int
     public let body: Data
