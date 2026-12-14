@@ -313,7 +313,8 @@ private final class HostProviderCall<Response: Decodable & Sendable> {
     private var settled = false
     private var deadline: DispatchWorkItem?
     private let decode: @Sendable (Data) throws -> Response
-    private let completion: @Sendable (Result<Response, NetworkError>) -> Void
+    // Cleared on settle: a provider that keeps its unanswered callback must not keep the integrator's closure alive.
+    private var completion: (@Sendable (Result<Response, NetworkError>) -> Void)?
 
     init(decode: @escaping @Sendable (Data) throws -> Response = { try JSONDecoder().decode(Response.self, from: $0) },
          completion: @escaping @Sendable (Result<Response, NetworkError>) -> Void) {
@@ -333,6 +334,7 @@ private final class HostProviderCall<Response: Decodable & Sendable> {
     }
 
     func receive(_ result: Result<SeelHostResponse, Error>) {
+        guard !settled else { return }
         switch result {
         case .failure(let error):
             settle(.failure(.networkError(error)))
@@ -350,8 +352,9 @@ private final class HostProviderCall<Response: Decodable & Sendable> {
     }
 
     private func settle(_ result: Result<Response, NetworkError>) {
-        guard !settled else { return }
+        guard !settled, let completion = completion else { return }
         settled = true
+        self.completion = nil
         deadline?.cancel()
         deadline = nil
         completion(result)
