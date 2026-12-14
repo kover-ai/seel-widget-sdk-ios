@@ -63,11 +63,16 @@ public final class TorridInfoLayout: WFPInfoLayoutProvider {
         // tall one scroll.
         let hug = scroll.heightAnchor.constraint(equalTo: scroll.contentLayoutGuide.heightAnchor)
         hug.priority = .defaultHigh
+        // Preferred width 420 yields to the required side margins on a phone, and content compresses instead of
+        // pushing the card wider than the screen; on an iPad or in landscape the card stays at 420.
+        let preferredWidth = card.widthAnchor.constraint(equalToConstant: 420)
+        // Above the 750 labels resist compression at, so text wraps instead of widening the card.
+        preferredWidth.priority = UILayoutPriority(800)
         let sides = [
-            card.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: 20),
-            card.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -20),
+            preferredWidth,
+            card.leadingAnchor.constraint(greaterThanOrEqualTo: safe.leadingAnchor, constant: 20),
+            card.trailingAnchor.constraint(lessThanOrEqualTo: safe.trailingAnchor, constant: -20),
         ]
-        sides.forEach { $0.priority = .defaultHigh }
 
         NSLayoutConstraint.activate(sides + [
             hug,
@@ -77,8 +82,6 @@ public final class TorridInfoLayout: WFPInfoLayoutProvider {
             backdrop.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             card.centerXAnchor.constraint(equalTo: safe.centerXAnchor),
             card.centerYAnchor.constraint(equalTo: safe.centerYAnchor),
-            // Capped so an iPad or landscape card stays a card instead of stretching edge to edge.
-            card.widthAnchor.constraint(lessThanOrEqualToConstant: 420),
             card.topAnchor.constraint(greaterThanOrEqualTo: safe.topAnchor, constant: 20),
             card.bottomAnchor.constraint(lessThanOrEqualTo: safe.bottomAnchor, constant: -20),
             header.topAnchor.constraint(equalTo: card.topAnchor),
@@ -229,13 +232,15 @@ public final class TorridInfoLayout: WFPInfoLayoutProvider {
         func link(_ text: String, _ action: @escaping () -> Void) -> UIButton {
             let button = UIButton(type: .custom)
             button.setAttributedTitle(
-                TorridCardParts.underlined(text, font: .systemFont(ofSize: 14), color: theme.colors.link), for: .normal)
+                TorridCardParts.underlined(text, font: .systemFont(ofSize: 13), color: theme.colors.link), for: .normal)
+            button.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            button.titleLabel?.adjustsFontSizeToFitWidth = true
             button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
             button.addClosure(action)
             return button
         }
         // Attribution gives way first on a narrow phone so a legal link is never clipped.
-        let poweredBy = TorridCardParts.poweredByLabel(theme: theme, size: 12)
+        let poweredBy = TorridCardParts.poweredByLabel(theme: theme, size: 11)
         poweredBy.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         poweredBy.adjustsFontSizeToFitWidth = true
         poweredBy.minimumScaleFactor = 0.8
@@ -251,7 +256,7 @@ public final class TorridInfoLayout: WFPInfoLayoutProvider {
         row.spacing = 12
         row.alignment = .center
         row.isLayoutMarginsRelativeArrangement = true
-        row.layoutMargins = UIEdgeInsets(top: 4, left: 20, bottom: 4, right: 20)
+        row.layoutMargins = UIEdgeInsets(top: 4, left: 16, bottom: 4, right: 16)
 
         let divider = UIView()
         divider.backgroundColor = theme.colors.cardBorder
