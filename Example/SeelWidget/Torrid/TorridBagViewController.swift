@@ -9,17 +9,20 @@ public final class TorridBagViewController: UIViewController {
     private let theme: SeelTheme
     private let summary = TorridSummaryStack()
     private let checkoutPlus = SeelCheckoutPlusView()
+    private let cartLayout: TorridCartCardLayout
     private let cartCard: SeelWFPView
     private let picker = UISegmentedControl(items: TorridScenario.allCases.map { $0.title })
 
     private let loadsQuote: Bool
+    private var hasAppeared = false
 
     public init(state: TorridBagState = TorridBagState(), loadsQuote: Bool = true) {
         let theme = TorridTheme.make()
         self.state = state
         self.theme = theme
         self.loadsQuote = loadsQuote
-        cartCard = TorridScreenLayout.card(TorridCartCardLayout(theme: theme))
+        cartLayout = TorridCartCardLayout(theme: theme)
+        cartCard = TorridScreenLayout.card(cartLayout)
         super.init(nibName: nil, bundle: nil)
         title = "Bag"
         navigate = { [weak self] state in
@@ -46,6 +49,10 @@ public final class TorridBagViewController: UIViewController {
         super.viewWillAppear(animated)
         state.onChange = { [weak self] in self?.render() }
         TorridQuoteLoader.bind(cartCard, to: state)
+        // Checkout may have fetched a different quote into the holder; the SDK card's own quote, which its Learn more
+        // screen shows, is brought back in line.
+        if hasAppeared, loadsQuote { TorridQuoteLoader.load(cartCard, state: state, refresh: true) }
+        hasAppeared = true
         render()
     }
 
@@ -69,5 +76,10 @@ public final class TorridBagViewController: UIViewController {
         summary.rows = state.summaryRows
         checkoutPlus.state = state.checkoutPlusState
         cartCard.setToggleState(state.optedIn)
+        // The SDK card draws its own last quote; the holder's is the one the summary and Checkout+ use.
+        cartLayout.updateLayout(in: cartCard, data: WFPWidgetLayoutData(
+            quoteResponse: state.isLoading ? nil : state.quote, loading: state.isLoading, toggleStyle: SeelWFPView.toggleStyle,
+            toggleIsOn: state.optedIn, normalBackgroundColor: .clear, selectedBackgroundColor: .clear,
+            disabledBackgroundColor: .clear, showDisclaimer: cartLayout.defaultShowDisclaimer))
     }
 }

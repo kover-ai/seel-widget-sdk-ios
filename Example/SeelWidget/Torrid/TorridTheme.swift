@@ -71,7 +71,16 @@ enum TorridCardParts {
     }
 
     static func priceText(_ quote: QuotesResponse) -> String {
-        formatMoney(quote.price, currency: quote.currency, options: FormatMoneyOptions(showCurrency: false))
+        formatMoney(quote.price.map(roundedHalfUp), currency: quote.currency, options: FormatMoneyOptions(showCurrency: false))
+    }
+
+    // formatMoney's NumberFormatter rounds half to even, while the summary rounds half up; one rule keeps every price
+    // on the screen the same.
+    static func roundedHalfUp(_ value: Double) -> Double {
+        var source = Decimal(string: String(value)) ?? Decimal(value)
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &source, 2, .plain)
+        return NSDecimalNumber(decimal: rounded).doubleValue
     }
 
     static func titleText(_ quote: QuotesResponse, theme: SeelTheme) -> String {

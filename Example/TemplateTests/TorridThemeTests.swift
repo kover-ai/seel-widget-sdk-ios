@@ -1,6 +1,7 @@
 import XCTest
 import UIKit
-import ExampleTemplate
+@testable import ExampleTemplate
+import SeelWidget
 
 final class TorridThemeTests: XCTestCase {
 
@@ -41,5 +42,11 @@ final class TorridThemeTests: XCTestCase {
         XCTAssertEqual(theme.checkoutPlusCopy.defaultProductName, "Protection")
         XCTAssertEqual(theme.buttonCornerRadius, 2)
         XCTAssertEqual(theme.cardCornerRadius, 2)
+    }
+
+    func testCardPriceRoundsHalfUpLikeTheSummary() throws {
+        let quote = try TemplateTestSupport.quote(price: "1.125")
+        XCTAssertEqual(TorridCardParts.priceText(quote), "$1.13")
+        XCTAssertTrue(TorridCardParts.titleText(quote, theme: TorridTheme.make()).hasSuffix("$1.13"))
     }
 }
