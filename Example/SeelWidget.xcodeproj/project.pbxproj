@@ -24,6 +24,7 @@
 		F2FC9268DE430E16B52AFA88 /* TorridFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD3E750F1479A1ADF3045961 /* TorridFixtures.swift */; };
 		369C6795858254E9F37C0B3F /* TorridTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A1A51B96BC80BA43410D12 /* TorridTheme.swift */; };
 		C777E9265AB55C9EFDEE904E /* TorridScreenParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AD1642495FE101A8086EC69 /* TorridScreenParts.swift */; };
+		B1A2C3D4E5F60718293A4B5D /* TorridInfoLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A2C3D4E5F60718293A4B5C /* TorridInfoLayout.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -65,6 +66,7 @@
 		DD3E750F1479A1ADF3045961 /* TorridFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TorridFixtures.swift; sourceTree = "<group>"; };
 		D0A1A51B96BC80BA43410D12 /* TorridTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TorridTheme.swift; sourceTree = "<group>"; };
 		5AD1642495FE101A8086EC69 /* TorridScreenParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TorridScreenParts.swift; sourceTree = "<group>"; };
+		B1A2C3D4E5F60718293A4B5C /* TorridInfoLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TorridInfoLayout.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -189,6 +191,7 @@
 				D8FDC5CC3D8769A46C48E813 /* TorridCheckoutViewController.swift */,
 				DD3E750F1479A1ADF3045961 /* TorridFixtures.swift */,
 				5AD1642495FE101A8086EC69 /* TorridScreenParts.swift */,
+				B1A2C3D4E5F60718293A4B5C /* TorridInfoLayout.swift */,
 				D0A1A51B96BC80BA43410D12 /* TorridTheme.swift */,
 			);
 			path = Torrid;
@@ -382,6 +385,7 @@
 				540BA80FD948771209C2A38F /* TorridCheckoutViewController.swift in Sources */,
 				F2FC9268DE430E16B52AFA88 /* TorridFixtures.swift in Sources */,
 				C777E9265AB55C9EFDEE904E /* TorridScreenParts.swift in Sources */,
+				B1A2C3D4E5F60718293A4B5D /* TorridInfoLayout.swift in Sources */,
 				369C6795858254E9F37C0B3F /* TorridTheme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

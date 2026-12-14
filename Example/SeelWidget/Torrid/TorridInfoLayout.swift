@@ -11,7 +11,7 @@ public final class TorridInfoLayout: WFPInfoLayoutProvider {
         self.theme = theme
     }
 
-    // overFullScreen keeps the presenting screen alive underneath, which the opt-in mirror relies on.
+    // overFullScreen keeps the presenting screen alive underneath and visible through the dimmed backdrop.
     public var preferredPresentationStyle: UIModalPresentationStyle { .overFullScreen }
 
     private static let covered: [(symbol: String, title: String, text: String)] = [
@@ -234,15 +234,21 @@ public final class TorridInfoLayout: WFPInfoLayoutProvider {
             button.addClosure(action)
             return button
         }
+        // Attribution gives way first on a narrow phone so a legal link is never clipped.
+        let poweredBy = TorridCardParts.poweredByLabel(theme: theme, size: 12)
+        poweredBy.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        poweredBy.adjustsFontSizeToFitWidth = true
+        poweredBy.minimumScaleFactor = 0.8
         let spacer = UIView()
         spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        spacer.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let row = UIStackView(arrangedSubviews: [
             link("Privacy Policy", actions.onPrivacyPolicy),
             link("Terms of Service", actions.onTerms),
             spacer,
-            TorridCardParts.poweredByLabel(theme: theme, size: 12),
+            poweredBy,
         ])
-        row.spacing = 20
+        row.spacing = 12
         row.alignment = .center
         row.isLayoutMarginsRelativeArrangement = true
         row.layoutMargins = UIEdgeInsets(top: 4, left: 20, bottom: 4, right: 20)
