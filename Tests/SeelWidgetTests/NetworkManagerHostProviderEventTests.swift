@@ -15,6 +15,7 @@ final class NetworkManagerHostProviderEventTests: XCTestCase {
         Request.protocolClasses = nil
         manager.providerEventTimeout = NetworkManager.eventTimeout
         manager.providerQuoteTimeout = NetworkManager.quoteTimeout
+        manager.userConfigOutcomeObserver = nil
         configureSDK(apiKey: "")
     }
 
@@ -149,6 +150,33 @@ final class NetworkManagerHostProviderEventTests: XCTestCase {
         XCTAssertEqual(try json(sent.body), expected as NSDictionary)
         letStragglersArrive()
         XCTAssertEqual(CountingURLProtocol.requests.count, 0)
+    }
+
+    private func userConfigOutcome(answer: Result<SeelHostResponse, Error>) -> [Bool] {
+        let recorder = Recorder<Bool>()
+        let done = expectation(description: "user config settled")
+        done.assertForOverFulfill = false
+        manager.userConfigOutcomeObserver = { ok in
+            recorder.record(ok)
+            done.fulfill()
+        }
+        SeelWidgetSDK.shared.configure(provider: FakeHostProvider { _, completion in completion(answer) })
+        manager.postUserConfig(merchantID: "m-1", userID: "u-1", optedOut: true)
+        wait(for: [done], timeout: 2)
+        letStragglersArrive()
+        return recorder.values
+    }
+
+    func testUserConfigJunkSuccessBodyCountsAsSuccessLikeKeyMode() {
+        XCTAssertEqual(userConfigOutcome(answer: HostProviderFixtures.ok("not json")), [true])
+    }
+
+    func testUserConfigEmpty204CountsAsSuccessLikeKeyMode() {
+        XCTAssertEqual(userConfigOutcome(answer: .success(SeelHostResponse(statusCode: 204, body: Data()))), [true])
+    }
+
+    func testUserConfigServerErrorIsAFailure() {
+        XCTAssertEqual(userConfigOutcome(answer: .success(SeelHostResponse(statusCode: 500, body: Data()))), [false])
     }
 
     func testUserConfigKeepsUnreservedCharactersLiteral() throws {
