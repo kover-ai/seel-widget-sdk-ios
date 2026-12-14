@@ -166,6 +166,7 @@ final class TorridBagViewControllerTests: XCTestCase {
 
     func testCheckoutSendsOneRequestAndTheReviewCardFollowsTheHolder() throws {
         let state = TorridBagState()
+        state.setOptedIn(true)
         let (checkout, _) = try loadedCheckout(state)
         XCTAssertEqual(S.findAll(SeelWFPView.self, in: checkout.view).count, 1)
         let review = try XCTUnwrap(S.find(UIView.self, id: "torrid.checkout.review", in: checkout.view))
@@ -178,6 +179,28 @@ final class TorridBagViewControllerTests: XCTestCase {
 
         state.setQuote(nil)
         XCTAssertTrue(review.isHidden)
+    }
+
+    func testReviewCardIsHiddenUntilTheShopperOptsIn() throws {
+        let state = TorridBagState(quote: try S.quote())
+        let (checkout, _) = try loadedCheckout(state)
+        let review = try XCTUnwrap(S.find(UIView.self, id: "torrid.checkout.review", in: checkout.view))
+        XCTAssertTrue(review.isHidden)
+
+        state.setOptedIn(true)
+        XCTAssertFalse(review.isHidden)
+        state.setOptedIn(false)
+        XCTAssertTrue(review.isHidden)
+    }
+
+    func testCheckoutCardSitsAboveTheOrderSummary() throws {
+        let (checkout, card) = try loadedCheckout(TorridBagState(quote: try S.quote()))
+        let stack = try XCTUnwrap(card.superview as? UIStackView)
+        let summaryLabel = try XCTUnwrap(S.find(UILabel.self, id: "torrid.summary.0", in: checkout.view))
+        var summary: UIView = summaryLabel
+        while let parent = summary.superview, parent !== stack { summary = parent }
+        let order = stack.arrangedSubviews
+        XCTAssertLessThan(try XCTUnwrap(order.firstIndex(of: card)), try XCTUnwrap(order.firstIndex(of: summary)))
     }
 
     func testReviewCardLearnMoreOpensTheInfoScreenOfTheCheckboxCard() throws {
@@ -290,6 +313,7 @@ final class TorridBagViewControllerTests: XCTestCase {
     func testReviewCardShowsTheLoadingPlaceholderWhileCheckoutRequests() throws {
         let quote = try S.quote()
         let state = TorridBagState(quote: quote)
+        state.setOptedIn(true)
         let (checkout, _) = try loadedCheckout(state)
         let review = try XCTUnwrap(S.find(UIView.self, id: "torrid.checkout.review", in: checkout.view))
         let title = try XCTUnwrap(S.find(UILabel.self, id: "torrid.checkout.title", in: review))

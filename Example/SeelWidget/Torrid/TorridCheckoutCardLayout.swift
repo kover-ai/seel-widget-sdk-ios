@@ -10,6 +10,12 @@ public final class TorridCheckoutCardLayout: NSObject, WFPWidgetLayoutProvider {
 
     public var defaultShowDisclaimer: Bool { false }
 
+    private static let inset: CGFloat = 12
+    private static let boxToTextGap: CGFloat = 10
+    private static let touchPad: CGFloat = 12
+    // Keeps "Learn more" as one unit at the end of the description instead of splitting across two lines.
+    private static let learnMoreInline = TorridCardParts.learnMoreText.replacingOccurrences(of: " ", with: "\u{00A0}")
+
     private let theme: SeelTheme
     private let mode: Mode
     private var actions: WFPWidgetLayoutActions?
@@ -49,20 +55,24 @@ public final class TorridCheckoutCardLayout: NSObject, WFPWidgetLayoutProvider {
         bodyLabel.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(learnMoreTapped)))
         bodyLabel.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
 
-        let powered = TorridCardParts.poweredByLabel(theme: theme)
+        let powered = TorridCardParts.poweredByLabel(theme: theme, size: 9)
         let poweredRow = UIStackView(arrangedSubviews: [UIView(), powered])
 
         let text = UIStackView(arrangedSubviews: [titleLabel, bodyLabel, poweredRow])
         text.axis = .vertical
         text.spacing = 4
-        text.setCustomSpacing(8, after: bodyLabel)
+        text.setCustomSpacing(2, after: bodyLabel)
+        // The inset lives on the text column so the checkbox can sit on the card inset, top-aligned with the title.
+        text.isLayoutMarginsRelativeArrangement = true
+        text.layoutMargins = UIEdgeInsets(top: TorridCheckoutCardLayout.inset, left: 0, bottom: 6, right: TorridCheckoutCardLayout.inset)
 
         let root = UIStackView()
         root.axis = .horizontal
         root.alignment = .top
-        root.spacing = 4
+        // The 44pt checkbox has the 20pt box centred, so a negative gap leaves 10pt between box and text.
+        root.spacing = mode == .checkbox ? TorridCheckoutCardLayout.boxToTextGap - TorridCheckoutCardLayout.touchPad : 0
         root.isLayoutMarginsRelativeArrangement = true
-        root.layoutMargins = UIEdgeInsets(top: 8, left: mode == .checkbox ? 4 : 14, bottom: 10, right: 14)
+        root.layoutMargins = UIEdgeInsets(top: 0, left: mode == .checkbox ? 0 : TorridCheckoutCardLayout.inset, bottom: 0, right: 0)
         root.translatesAutoresizingMaskIntoConstraints = false
         if mode == .checkbox {
             configureCheckbox()
@@ -94,7 +104,7 @@ public final class TorridCheckoutCardLayout: NSObject, WFPWidgetLayoutProvider {
         let text = NSMutableAttributedString(
             string: body.isEmpty ? "" : body + " ",
             attributes: [.font: theme.fonts.caption, .foregroundColor: theme.colors.textSecondary])
-        text.append(TorridCardParts.underlined(TorridCardParts.learnMoreText, font: theme.fonts.caption, color: theme.colors.link))
+        text.append(TorridCardParts.underlined(TorridCheckoutCardLayout.learnMoreInline, font: theme.fonts.caption, color: theme.colors.link))
         bodyLabel.attributedText = text
     }
 

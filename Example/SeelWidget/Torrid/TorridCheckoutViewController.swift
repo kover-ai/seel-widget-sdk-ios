@@ -12,6 +12,7 @@ public final class TorridCheckoutViewController: UIViewController {
     // A plain view drawn from the holder, so the screen sends one request; while it is in flight this card shows the
     // loading placeholder, because the holder's quote is still the previous screen's.
     private let reviewCard = UIView()
+    private let reviewHeading = UILabel()
 
     private let loadsQuote: Bool
 
@@ -30,16 +31,15 @@ public final class TorridCheckoutViewController: UIViewController {
 
     public override func viewDidLoad() {
         super.viewDidLoad()
-        let review = UILabel()
-        review.text = "Review"
-        review.font = .systemFont(ofSize: 16, weight: .bold)
+        reviewHeading.text = "Review"
+        reviewHeading.font = .systemFont(ofSize: 16, weight: .bold)
         reviewCard.accessibilityIdentifier = "torrid.checkout.review"
         // The info screen belongs to the SDK card, so the review card's Learn more opens it there.
         reviewLayout.buildLayout(in: reviewCard, actions: WFPWidgetLayoutActions(
             onInfoTapped: { [weak self] in self?.checkboxLayout.showInfo() },
             onToggleChanged: { _ in },
             onDisabledTapped: {}))
-        TorridScreenLayout.pin(TorridScreenLayout.stack([summary, checkboxCard, review, reviewCard]), in: self)
+        TorridScreenLayout.pin(TorridScreenLayout.stack([checkboxCard, summary, reviewHeading, reviewCard]), in: self)
         render()
         if loadsQuote { TorridQuoteLoader.load(checkboxCard, state: state, refresh: true) }
     }
@@ -65,5 +65,8 @@ public final class TorridCheckoutViewController: UIViewController {
             quoteResponse: state.isLoading ? nil : state.quote, loading: state.isLoading, toggleStyle: SeelWFPView.toggleStyle,
             toggleIsOn: state.optedIn, normalBackgroundColor: .clear, selectedBackgroundColor: .clear,
             disabledBackgroundColor: .clear, showDisclaimer: reviewLayout.defaultShowDisclaimer))
+        // The review card repeats the offer, so it only appears once the shopper has opted in.
+        reviewCard.isHidden = reviewCard.isHidden || !state.optedIn
+        reviewHeading.isHidden = reviewCard.isHidden
     }
 }

@@ -123,7 +123,7 @@ final class TorridCheckoutCardLayoutTests: XCTestCase {
             view.applyQuoteResult(.success(quote))
             S.layOut(view)
             let body = try XCTUnwrap(S.find(UILabel.self, id: "torrid.checkout.body", in: view))
-            XCTAssertEqual(body.text, "Covers mishaps. Learn more")
+            XCTAssertEqual(body.text, "Covers mishaps. Learn\u{00A0}more")
             XCTAssertGreaterThanOrEqual(body.frame.height, 44)
         }
     }
@@ -138,7 +138,7 @@ final class TorridCheckoutCardLayoutTests: XCTestCase {
         for mode in [TorridCheckoutCardLayout.Mode.checkbox, .readOnly] {
             let (view, _) = try renderedCard(mode)
             let body = try XCTUnwrap(S.find(UILabel.self, id: "torrid.checkout.body", in: view))
-            XCTAssertEqual(body.text, "Covers shipping mishaps (lost, stolen, and damaged packages), free returns, and extended return windows. Learn more")
+            XCTAssertEqual(body.text, "Covers shipping mishaps (lost, stolen, and damaged packages), free returns, and extended return windows. Learn\u{00A0}more")
             XCTAssertEqual(S.find(UILabel.self, id: "torrid.checkout.title", in: view)?.text, "Worry-Free Purchase® for $1.98")
             XCTAssertNotNil(S.find(UILabel.self, id: "torrid.poweredBy", in: view))
 

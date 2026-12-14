@@ -53,10 +53,10 @@ enum TorridCardParts {
 
     static let learnMoreText = "Learn more"
 
-    static func poweredByLabel(theme: SeelTheme) -> UILabel {
+    static func poweredByLabel(theme: SeelTheme, size: CGFloat = 10) -> UILabel {
         let label = UILabel()
         label.text = "Powered by Seel"
-        label.font = .systemFont(ofSize: 10, weight: .regular)
+        label.font = .systemFont(ofSize: size, weight: .regular)
         label.textColor = theme.colors.textSecondary
         label.accessibilityIdentifier = "torrid.poweredBy"
         return label
