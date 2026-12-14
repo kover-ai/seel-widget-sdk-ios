@@ -10,8 +10,10 @@ class NetworkManager {
     // MARK: - Private Properties
     private let seelWidgetSDK: SeelWidgetSDK
 
-    // Mirrors the 5 s key-mode quote timeout; a var so tests can use a short deadline.
-    var providerQuoteTimeout: TimeInterval = 5.0
+    // Shared so provider mode cannot drift from the key-mode quote timeout.
+    static let quoteTimeout: TimeInterval = 5.0
+    // A var so tests can use a short deadline.
+    var providerQuoteTimeout: TimeInterval = NetworkManager.quoteTimeout
     
     // MARK: - Initialization
     private init() {
@@ -157,7 +159,7 @@ extension NetworkManager {
             return
         }
         post(
-            timeoutInterval: 5.0,
+            timeoutInterval: NetworkManager.quoteTimeout,
             endpoint: "/v1/ecommerce/quotes",
             requestBody: quote,
             responseType: QuotesResponse.self
@@ -232,7 +234,6 @@ extension NetworkManager {
     
 }
 
-/// One provider-mode call: delivers exactly one result, whichever of the answer or the deadline comes first.
 @MainActor
 private final class HostProviderCall<Response: Decodable & Sendable> {
     private var settled = false
