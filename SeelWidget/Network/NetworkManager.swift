@@ -238,10 +238,15 @@ extension NetworkManager {
     /// POST /v1/ecommerce/user-configs/{user_id}
     /// Fire-and-forget: logs result but does not surface it to the caller.
     public func postUserConfig(merchantID: String, userID: String, optedOut: Bool) {
+        let body = UserConfigRequest(merchantID: merchantID, optedOut: optedOut)
+        if let provider = seelWidgetSDK.hostProvider {
+            postUserConfig(body, userID: userID, through: provider)
+            return
+        }
         do {
-            let configuration = try createDefaultConfiguration()
+            var configuration = try createDefaultConfiguration()
+            configuration.timeoutInterval = NetworkManager.eventTimeout
             let request = Request(configuration: configuration)
-            let body = UserConfigRequest(merchantID: merchantID, optedOut: optedOut)
             guard let parameters = body.toDictionary() else { return }
             let url = buildURL(endpoint: "/v1/ecommerce/user-configs/\(userID)")
 
@@ -263,7 +268,41 @@ extension NetworkManager {
             }
         }
     }
+
+    private func postUserConfig(_ body: UserConfigRequest, userID: String, through provider: SeelHostProvider) {
+        // Contract s2: only RFC 3986 unreserved characters stay literal, so "/", "?" and "#" in an id cannot change the path.
+        let unreserved = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~")
+        guard let encodedID = userID.addingPercentEncoding(withAllowedCharacters: unreserved),
+              let request = hostRequest(operation: .userConfig, path: "/v1/ecommerce/user-configs/\(encodedID)", body: body) else {
+            NetworkManager.logUserConfig("postUserConfig config error => request could not be built")
+            return
+        }
+        let call = HostProviderCall<IgnoredResponse>(completion: { result in
+            Task { @MainActor in
+                switch result {
+                case .success:
+                    NetworkManager.logUserConfig("postUserConfig response => (via host provider)")
+                case .failure(let error):
+                    NetworkManager.logUserConfig("postUserConfig failed => \(error)")
+                }
+            }
+        })
+        call.armDeadline(after: providerEventTimeout)
+        provider.send(request) { result in
+            Task { @MainActor in call.receive(result) }
+        }
+    }
+
+    private static func logUserConfig(_ message: String) {
+        guard SeelWidgetSDK.shared.environment != .production else { return }
+        print("[SeelWidgetSDK] \(message)")
+    }
     
+}
+
+// Key mode returns the raw bytes of a 2xx without decoding, so the body must not decide success here.
+private struct IgnoredResponse: Decodable, Sendable {
+    init(from decoder: Decoder) throws {}
 }
 
 @MainActor
