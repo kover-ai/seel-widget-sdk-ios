@@ -44,15 +44,22 @@ final class Recorder<Value: Sendable>: @unchecked Sendable {
 final class CountingURLProtocol: URLProtocol, @unchecked Sendable {
     private static let lock = NSLock()
     private static var storedRequests: [URLRequest] = []
+    private static var storedResponseBody: Data?
 
     static var requests: [URLRequest] {
         lock.lock(); defer { lock.unlock() }
         return storedRequests
     }
 
+    static var responseBody: Data? {
+        get { lock.lock(); defer { lock.unlock() }; return storedResponseBody }
+        set { lock.lock(); storedResponseBody = newValue; lock.unlock() }
+    }
+
     static func reset() {
         lock.lock()
         storedRequests = []
+        storedResponseBody = nil
         lock.unlock()
     }
 
@@ -66,7 +73,7 @@ final class CountingURLProtocol: URLProtocol, @unchecked Sendable {
 
         let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-        client?.urlProtocol(self, didLoad: Data(HostProviderFixtures.quoteJSON(id: "key_mode").utf8))
+        client?.urlProtocol(self, didLoad: CountingURLProtocol.responseBody ?? Data(HostProviderFixtures.quoteJSON(id: "key_mode").utf8))
         client?.urlProtocolDidFinishLoading(self)
     }
 
@@ -76,6 +83,20 @@ final class CountingURLProtocol: URLProtocol, @unchecked Sendable {
 enum HostProviderFixtures {
     static func quoteJSON(id: String, status: String = "accepted") -> String {
         #"{"quote_id":"\#(id)","type":"seel-wfp","price":1.5,"currency":"USD","status":"\#(status)"}"#
+    }
+
+    static let eventsResponseJSON = #"{"event_id":"e-1","session_id":"s-1","customer_id":"c-1","event_source":"app","event_type":"cart_add"}"#
+
+    static func eventsRequest() -> EventsRequest {
+        EventsRequest(
+            sessionID: "s-1",
+            eventTs: "1700000000000",
+            customerID: "c-1",
+            deviceID: "d-1",
+            eventSource: "app",
+            eventType: "cart_add",
+            eventInfo: ["sku": AnyCodable("boots")]
+        )
     }
 
     static func quoteRequest() -> QuotesRequest {
