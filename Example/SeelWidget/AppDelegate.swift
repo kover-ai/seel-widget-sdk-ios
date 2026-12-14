@@ -37,6 +37,9 @@ final class FakeHostProvider: SeelHostProvider {
             ]
             let body = (try? JSONSerialization.data(withJSONObject: quote)) ?? Data("{}".utf8)
             completion(.success(SeelHostResponse(statusCode: 200, body: body)))
+        case .event:
+            // EventsResponse needs the session, customer and event fields, which the request body already carries.
+            completion(.success(SeelHostResponse(statusCode: 200, body: request.body)))
         default:
             completion(.success(SeelHostResponse(statusCode: 200, body: Data("{}".utf8))))
         }
