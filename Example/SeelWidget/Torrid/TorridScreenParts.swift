@@ -65,6 +65,7 @@ enum TorridScreenLayout {
         return stack
     }
 
+    @MainActor
     static func card(_ provider: WFPWidgetLayoutProvider) -> SeelWFPView {
         let view = SeelWFPView(frame: .zero)
         view.backgroundColor = .clear
