@@ -129,6 +129,10 @@ final class TorridInfoLayoutTests: XCTestCase {
         XCTAssertEqual(rows.map(\.symbol), ["shippingbox", "mappin.and.ellipse"])
     }
 
+    func testAWellFormedIndexZeroEntryIsNeverShownAsARow() {
+        XCTAssertEqual(Layout.coveredRows(from: ["Zero\nZcap", "A\nB"]).map(\.title), ["A"])
+    }
+
     func testAllMalformedEntriesFallBack() {
         XCTAssertEqual(Layout.coveredRows(from: ["Body", "no newline", "\nonly caption", "only title\n"]), Layout.coveredRows(from: nil))
     }
@@ -151,6 +155,9 @@ final class TorridInfoLayoutTests: XCTestCase {
         }
         XCTAssertFalse(shown.contains("Checkout body"))
         XCTAssertFalse(shown.contains("Defective"))
+        let headerTitle = TorridCardParts.titleText(served, theme: TorridTheme.make())
+        XCTAssertTrue(headerTitle.hasPrefix("Worry-Free Purchase for "), headerTitle)
+        XCTAssertTrue(shown.contains(headerTitle), "missing header title \(headerTitle) in \(shown)")
     }
 
     func testTheFallbackRendersTodaysCopyWhenTheQuoteHasNoUsableRows() throws {

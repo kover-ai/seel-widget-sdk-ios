@@ -219,7 +219,7 @@ wfpView.optedIn = { optedIn, quote in
 
 #### Custom layouts (experimental)
 
-Experimental API, may change. Host apps can replace the widget and info screen layouts by conforming to `WFPWidgetLayoutProvider` and `WFPInfoLayoutProvider`.
+Experimental API, may change. Host apps can replace the widget and info screen layouts by conforming to `WFPWidgetLayoutProvider` and `WFPInfoLayoutProvider`. Both layout provider protocols are `@MainActor`: conforming types are built and called on the main thread.
 
 ```swift
 final class MyWidgetLayout: WFPWidgetLayoutProvider {
