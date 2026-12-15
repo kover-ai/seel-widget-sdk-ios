@@ -2,7 +2,8 @@ import UIKit
 import SeelWidget
 
 // Set on the Torrid cards only, so the SDK's default full-screen info screen stays as it is for every other brand.
-// The coverage copy follows the Torrid design and is not read from the quote, so Torrid edits it here.
+// The "What's covered" rows come from the quote's coverage_details_text, with the rows below as the fallback.
+// The two tiles, the wordmark, the tagline and every icon stay in code, so Torrid edits those here.
 public final class TorridInfoLayout: WFPInfoLayoutProvider {
 
     private let theme: SeelTheme
@@ -14,14 +15,40 @@ public final class TorridInfoLayout: WFPInfoLayoutProvider {
     // overFullScreen keeps the presenting screen alive underneath and visible through the dimmed backdrop.
     public var preferredPresentationStyle: UIModalPresentationStyle { .overFullScreen }
 
-    private static let covered: [(symbol: String, title: String, text: String)] = [
-        ("shippingbox", "Defective", "Product damaged during shipping or delivery."),
-        ("mappin.and.ellipse", "Not delivered", "The package was lost or never arrived."),
-        ("clock", "Significantly delayed", "Shipment is significantly delayed beyond the promised delivery date."),
-        ("box.truck", "Free return shipping", "Get your return shipping cost covered."),
-        ("calendar", "Extended returns",
-         "Enjoy an extra 30 days to return your items. Returns after the standard 60-day return window must be shipped back and cannot be returned in-store."),
+    struct CoveredRow: Equatable {
+        let symbol: String
+        let title: String
+        let text: String
+    }
+
+    private static let covered: [CoveredRow] = [
+        CoveredRow(symbol: "shippingbox", title: "Defective", text: "Product damaged during shipping or delivery."),
+        CoveredRow(symbol: "mappin.and.ellipse", title: "Not delivered", text: "The package was lost or never arrived."),
+        CoveredRow(symbol: "clock", title: "Significantly delayed",
+                   text: "Shipment is significantly delayed beyond the promised delivery date."),
+        CoveredRow(symbol: "box.truck", title: "Free return shipping", text: "Get your return shipping cost covered."),
+        CoveredRow(symbol: "calendar", title: "Extended returns",
+                   text: "Enjoy an extra 30 days to return your items. Returns after the standard 60-day return window must be shipped back and cannot be returned in-store."),
     ]
+
+    // Exists from iOS 13, the package minimum, so a server list longer than the symbol list never gets a missing icon.
+    static let genericSymbol = "checkmark.circle"
+
+    // Entry 0 is the checkout card body, so rows start at index 1 and are never shown twice.
+    static func coveredRows(from entries: [String]?) -> [CoveredRow] {
+        let parsed = (entries ?? []).dropFirst().compactMap { (entry: String) -> (title: String, text: String)? in
+            guard let split = entry.firstIndex(where: { $0.isNewline }) else { return nil }
+            let title = entry[..<split].trimmingCharacters(in: .whitespacesAndNewlines)
+            let text = entry[entry.index(after: split)...].trimmingCharacters(in: .whitespacesAndNewlines)
+            if title.isEmpty || text.isEmpty { return nil }
+            return (title: title, text: text)
+        }
+        guard !parsed.isEmpty else { return covered }
+        return parsed.enumerated().map { index, row in
+            CoveredRow(symbol: index < covered.count ? covered[index].symbol : genericSymbol, title: row.title, text: row.text)
+        }
+    }
+
     private static let tiles: [(symbol: String, title: String, text: String)] = [
         ("bolt", "Instant resolution", "Quick resolution in just a few clicks."),
         ("headphones", "24/7 support", "Get help anytime with fast response."),
@@ -51,7 +78,7 @@ public final class TorridInfoLayout: WFPInfoLayoutProvider {
         let footer = makeFooter(actions: actions)
         let scroll = UIScrollView()
         scroll.showsHorizontalScrollIndicator = false
-        let content = makeContent()
+        let content = makeContent(rows: Self.coveredRows(from: quoteResponse?.extraInfo?.coverageDetailsText))
 
         [backdrop, card].forEach { view.addSubview($0) }
         [header, scroll, footer].forEach { card.addSubview($0) }
@@ -179,12 +206,12 @@ public final class TorridInfoLayout: WFPInfoLayoutProvider {
         return header
     }
 
-    private func makeContent() -> UIView {
+    private func makeContent(rows covered: [CoveredRow]) -> UIView {
         let heading = label("What's covered", size: 18, weight: .bold, color: theme.colors.textPrimary)
         heading.accessibilityTraits = .header
 
         var rows: [UIView] = [heading]
-        for item in Self.covered {
+        for item in covered {
             let text = textBlock(item.title, item.text, titleSize: 16)
             let row = UIStackView(arrangedSubviews: [icon(item.symbol, size: 24), text])
             row.spacing = 14
