@@ -3,7 +3,8 @@ import SeelWidget
 
 // Set on the Torrid cards only, so the SDK's default full-screen info screen stays as it is for every other brand.
 // The "What's covered" rows come from the quote's coverage_details_text, with the rows below as the fallback.
-// The two tiles, the wordmark, the tagline and every icon stay in code, so Torrid edits those here.
+// The header title comes from the quote too. The two tiles, the TORRID wordmark text, the tagline and every icon stay
+// in code, so Torrid edits those here.
 public final class TorridInfoLayout: WFPInfoLayoutProvider {
 
     private let theme: SeelTheme
