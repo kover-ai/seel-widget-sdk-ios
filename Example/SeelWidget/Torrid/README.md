@@ -176,6 +176,8 @@ Seel's quote decides the price, the product name and the copy. The layouts read 
 
 The info screen's covered rows are server-driven from `extra_info.coverage_details_text`, entries from index 1 (entry 0 is the checkout card body and is never repeated there). An entry with no newline, or a blank title or caption, is skipped. When no valid row is left (the field is absent or empty, has one entry, or every entry is malformed) the screen shows the fallback rows in `TorridInfoLayout.swift`. Rows take the icons in that fallback list by position, and rows beyond it use the generic `checkmark.circle` symbol. To change that wording, the coverage rows or figures, ask Seel; it is configured on our side, not in your app.
 
+Convention to follow: entry 0 of `coverage_details_text` is the checkout card body and entries 1 and up are `"Title\nCaption"` rows. The other SDK layouts (default, EBTH) render every entry as a coverage item, and today's real quotes carry short coverage phrases with no newline, so Torrid's server config must follow this convention before server rows show; until then the info screen shows the fallback rows.
+
 The two tiles ("Instant resolution", "24/7 support"), the TORRID wordmark text, the tagline and the icons are code-owned in `TorridInfoLayout.swift`; Seel does not send them. The info screen header title is server-driven: `extra_info.widget_title` plus the price, like the card title (`defaultProductName` when the quote has no title), with "Worry-Free Purchase®" as the code default when there is no quote.
 
 `WFPWidgetLayoutProvider` and `WFPInfoLayoutProvider` are `@MainActor`, so a conforming layout is built and updated on the main thread and may touch UIKit directly. Mark any test case that creates one `@MainActor` too.
@@ -185,7 +187,7 @@ You own: colours, fonts, radii, layout, spacing, icons (the example uses SF Symb
 ## 8. Do not
 
 - Do not hardcode a price, total or price label. Take the price from the quote and let `SeelCheckoutPlusView` fill `{price}`, `{subtotal}` and `{total}`.
-- Do not hardcode policy copy or figures ($6.00, 90 days, the eligibility sentence from the fixture) in the cards. They are placeholder values in `TorridFixtures.swift` and will differ in production. The only copy kept in code is the info screen's fallback covered rows, used when the quote carries none, plus its two tiles, TORRID wordmark text and tagline.
+- Do not hardcode policy copy or figures ($6.00, 90 days, the eligibility sentence from the fixture) in the cards. They are placeholder values in `TorridFixtures.swift` and will differ in production. The only policy copy kept in code is the info screen's fallback covered rows, used when the quote carries none. The two tiles, the TORRID wordmark text, the tagline and the UI labels ("What's covered", "Privacy Policy", "Terms of Service", "Learn more", "Powered by Seel") are also in code and are not server-driven.
 - Do not keep a second opted-in flag in a view controller or a view. Read and write `TorridBagState.optedIn` only.
 - Do not show Checkout+ or the card when the quote is not accepted. The holder returns `quotePrice == nil` for a missing or rejected quote, so a stale opt-in never reaches the total.
 - Do not make tap targets smaller than 44pt.
