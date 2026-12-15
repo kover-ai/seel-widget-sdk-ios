@@ -2,6 +2,7 @@ import UIKit
 import ObjectiveC
 
 /// Defines how the WFP info modal builds its UI (experimental public API; may change).
+@MainActor
 public protocol WFPInfoLayoutProvider {
     var preferredPresentationStyle: UIModalPresentationStyle { get }
 
@@ -69,6 +70,7 @@ extension UIButton {
 
 /// Factory that returns the correct layout provider based on brandType.
 /// Add new cases here as more brand types are supported.
+@MainActor
 enum WFPInfoLayoutFactory {
     static func provider(for brandType: String?) -> WFPInfoLayoutProvider {
         switch brandType {

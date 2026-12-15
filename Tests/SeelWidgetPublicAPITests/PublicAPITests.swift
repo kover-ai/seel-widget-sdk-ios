@@ -9,6 +9,7 @@ final class HostWidgetProvider: WFPWidgetLayoutProvider, WFPInfoLayoutProvider {
     func buildLayout(in viewController: UIViewController, quoteResponse: QuotesResponse?, actions: WFPInfoLayoutActions) {}
 }
 
+@MainActor
 final class PublicAPITests: XCTestCase {
     func testHostCanConformAndConstructLayoutTypes() {
         let data = WFPWidgetLayoutData(

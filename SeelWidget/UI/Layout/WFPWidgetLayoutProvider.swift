@@ -51,6 +51,7 @@ public struct WFPWidgetLayoutActions {
 
 /// Defines how the WFP widget builds its UI (experimental public API; may change).
 /// Class-bound so SeelWFPView can compare providers by identity.
+@MainActor
 public protocol WFPWidgetLayoutProvider: AnyObject {
 
     /// Default value for showDisclaimer when the host has not explicitly set it.
@@ -70,6 +71,7 @@ public protocol WFPWidgetLayoutProvider: AnyObject {
 }
 
 /// Factory that returns the correct widget layout provider based on brandType.
+@MainActor
 enum WFPWidgetLayoutFactory {
     static func provider(for brandType: String?) -> WFPWidgetLayoutProvider {
         switch brandType {

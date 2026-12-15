@@ -95,7 +95,7 @@ card.backgroundColor = .clear
 card.customLayoutProvider = TorridCartCardLayout(theme: theme)
 ```
 
-Keep one provider instance per view. Setting the same instance again does nothing. While a custom provider is set, a quote with a different `type` does not swap it out. Assigning or clearing the provider resets the container first (visible, alpha 1, the background you set before the first custom provider, no border, the `cornerRadius` value, no gestures from the previous provider), so the Torrid layouts set their own border and fill in `buildLayout` and their visibility in `updateLayout`. "Learn more" opens a pop-out card over a dimmed backdrop (tap outside or the close icon dismisses) in the Torrid design: wordmark header, covered rows, two tiles, Privacy/Terms and "Powered by Seel". The template sets `customInfoLayoutProvider` to `TorridInfoLayout`; its copy lives there, not in the quote, and it has no opt-in button. Without it the SDK shows its full-screen default; `SeelWFPView.customInfoLayoutProvider` (a `WFPInfoLayoutProvider`) can replace it.
+Keep one provider instance per view. Setting the same instance again does nothing. While a custom provider is set, a quote with a different `type` does not swap it out. Assigning or clearing the provider resets the container first (visible, alpha 1, the background you set before the first custom provider, no border, the `cornerRadius` value, no gestures from the previous provider), so the Torrid layouts set their own border and fill in `buildLayout` and their visibility in `updateLayout`. "Learn more" opens a pop-out card over a dimmed backdrop (tap outside or the close icon dismisses) in the Torrid design: TORRID wordmark header, covered rows, two tiles, Privacy/Terms and "Powered by Seel". The template sets `customInfoLayoutProvider` to `TorridInfoLayout`. The fixed copy (the TORRID wordmark text, the tiles, the tagline and the icons) lives there; the header title and the covered rows come from the quote, each with a code fallback. It has no opt-in button. Without it the SDK shows its full-screen default; `SeelWFPView.customInfoLayoutProvider` (a `WFPInfoLayoutProvider`) can replace it.
 
 A custom `customInfoLayoutProvider` must present as `.overFullScreen` or `.pageSheet`, not `.fullScreen`: a full-screen modal fires the screen's `viewWillDisappear`, which unbinds the card, so the info screen's opt-in would never reach the holder.
 
@@ -169,19 +169,23 @@ Seel's quote decides the price, the product name and the copy. The layouts read 
 |---|---|---|
 | `price`, `currency` | `quote.price`, `quote.currency` | The price in the card title and the Checkout+ labels |
 | `status` | `quote.status` | Accepted with a price shows the cards; `.rejected`, any unknown status, or a missing price hides them |
-| `extra_info.widget_title` | `extraInfo?.widgetTitle` | Product name in the card title and labels |
+| `extra_info.widget_title` | `extraInfo?.widgetTitle` | Product name in the card title and labels, and the info screen header title |
 | `extra_info.widget_disclaimer` | `extraInfo?.widgetDisclaimer` | Disclaimer line in the cart card header |
 | `extra_info.display_widget_text` | `extraInfo?.displayWidgetText` | Benefit rows in the cart card; each entry is `"Title\nCaption"`, split on the first newline |
-| `extra_info.coverage_details_text` | `extraInfo?.coverageDetailsText` | Body text in the checkout card (first entry) |
+| `extra_info.coverage_details_text` | `extraInfo?.coverageDetailsText` | Entry 0 is the checkout card body. Entries from index 1 are the info screen's "What's covered" rows, each `"Title\nCaption"` split on the first newline |
 
-To change that wording, coverage rows or figures, ask Seel; it is configured on our side, not in your app.
+The info screen's covered rows are server-driven from `extra_info.coverage_details_text`, entries from index 1 (entry 0 is the checkout card body and is never repeated there). An entry with no newline, or a blank title or caption, is skipped. When no valid row is left (the field is absent or empty, has one entry, or every entry is malformed) the screen shows the fallback rows in `TorridInfoLayout.swift`. Rows take the icons in that fallback list by position, and rows beyond it use the generic `checkmark.circle` symbol. To change that wording, the coverage rows or figures, ask Seel; it is configured on our side, not in your app.
+
+The two tiles ("Instant resolution", "24/7 support"), the TORRID wordmark text, the tagline and the icons are code-owned in `TorridInfoLayout.swift`; Seel does not send them. The info screen header title is server-driven: `extra_info.widget_title` plus the price, like the card title (`defaultProductName` when the quote has no title), with "Worry-Free Purchase®" as the code default when there is no quote.
+
+`WFPWidgetLayoutProvider` and `WFPInfoLayoutProvider` are `@MainActor`, so a conforming layout is built and updated on the main thread and may touch UIKit directly. Mark any test case that creates one `@MainActor` too.
 
 You own: colours, fonts, radii, layout, spacing, icons (the example uses SF Symbols tinted with `accent`; on iOS 13 the newer symbols fall back to the cart glyph, so swap in your own assets if that matters), "Learn more" and "Powered by Seel" placement, the eligibility rule, and navigation.
 
 ## 8. Do not
 
 - Do not hardcode a price, total or price label. Take the price from the quote and let `SeelCheckoutPlusView` fill `{price}`, `{subtotal}` and `{total}`.
-- Do not hardcode policy copy or figures ($6.00, 90 days, the eligibility sentence from the fixture). They are placeholder values in `TorridFixtures.swift` and will differ in production.
+- Do not hardcode policy copy or figures ($6.00, 90 days, the eligibility sentence from the fixture) in the cards. They are placeholder values in `TorridFixtures.swift` and will differ in production. The only copy kept in code is the info screen's fallback covered rows, used when the quote carries none, plus its two tiles, TORRID wordmark text and tagline.
 - Do not keep a second opted-in flag in a view controller or a view. Read and write `TorridBagState.optedIn` only.
 - Do not show Checkout+ or the card when the quote is not accepted. The holder returns `quotePrice == nil` for a missing or rejected quote, so a stale opt-in never reaches the total.
 - Do not make tap targets smaller than 44pt.
