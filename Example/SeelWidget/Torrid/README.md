@@ -172,16 +172,20 @@ Seel's quote decides the price, the product name and the copy. The layouts read 
 | `extra_info.widget_title` | `extraInfo?.widgetTitle` | Product name in the card title and labels |
 | `extra_info.widget_disclaimer` | `extraInfo?.widgetDisclaimer` | Disclaimer line in the cart card header |
 | `extra_info.display_widget_text` | `extraInfo?.displayWidgetText` | Benefit rows in the cart card; each entry is `"Title\nCaption"`, split on the first newline |
-| `extra_info.coverage_details_text` | `extraInfo?.coverageDetailsText` | Body text in the checkout card (first entry) |
+| `extra_info.coverage_details_text` | `extraInfo?.coverageDetailsText` | Entry 0 is the checkout card body. Entries from index 1 are the info screen's "What's covered" rows, each `"Title\nCaption"` split on the first newline |
 
-To change that wording, coverage rows or figures, ask Seel; it is configured on our side, not in your app.
+The info screen's covered rows are server-driven from `extra_info.coverage_details_text`, entries from index 1 (entry 0 is the checkout card body and is never repeated there). An entry with no newline, or a blank title or caption, is skipped. When no valid row is left (the field is absent or empty, has one entry, or every entry is malformed) the screen shows the fallback rows in `TorridInfoLayout.swift`. Rows take the icons in that fallback list by position, and rows beyond it use the generic `checkmark.circle` symbol. To change that wording, the coverage rows or figures, ask Seel; it is configured on our side, not in your app.
+
+The two tiles ("Instant resolution", "24/7 support"), the wordmark, the tagline and the icons are code-owned in `TorridInfoLayout.swift`; Seel does not send them.
+
+`WFPWidgetLayoutProvider` and `WFPInfoLayoutProvider` are `@MainActor`, so a conforming layout is built and updated on the main thread and may touch UIKit directly. Mark any test case that creates one `@MainActor` too.
 
 You own: colours, fonts, radii, layout, spacing, icons (the example uses SF Symbols tinted with `accent`; on iOS 13 the newer symbols fall back to the cart glyph, so swap in your own assets if that matters), "Learn more" and "Powered by Seel" placement, the eligibility rule, and navigation.
 
 ## 8. Do not
 
 - Do not hardcode a price, total or price label. Take the price from the quote and let `SeelCheckoutPlusView` fill `{price}`, `{subtotal}` and `{total}`.
-- Do not hardcode policy copy or figures ($6.00, 90 days, the eligibility sentence from the fixture). They are placeholder values in `TorridFixtures.swift` and will differ in production.
+- Do not hardcode policy copy or figures ($6.00, 90 days, the eligibility sentence from the fixture) in the cards. They are placeholder values in `TorridFixtures.swift` and will differ in production. The only copy kept in code is the info screen's fallback covered rows, used when the quote carries none, plus its two tiles, wordmark and tagline.
 - Do not keep a second opted-in flag in a view controller or a view. Read and write `TorridBagState.optedIn` only.
 - Do not show Checkout+ or the card when the quote is not accepted. The holder returns `quotePrice == nil` for a missing or rejected quote, so a stale opt-in never reaches the total.
 - Do not make tap targets smaller than 44pt.
