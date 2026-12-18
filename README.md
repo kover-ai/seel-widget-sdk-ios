@@ -217,6 +217,70 @@ wfpView.optedIn = { optedIn, quote in
 }
 ```
 
+#### Custom layouts (experimental)
+
+Experimental API, may change. Host apps can replace the widget and info screen layouts by conforming to `WFPWidgetLayoutProvider` and `WFPInfoLayoutProvider`. Both layout provider protocols are `@MainActor`: conforming types are built and called on the main thread.
+
+```swift
+final class MyWidgetLayout: WFPWidgetLayoutProvider {
+    var defaultShowDisclaimer: Bool { false }
+    private let label = UILabel()
+
+    func buildLayout(in container: UIView, actions: WFPWidgetLayoutActions) {
+        container.addSubview(label)
+        label.frame = container.bounds
+        label.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    }
+
+    func updateLayout(in container: UIView, data: WFPWidgetLayoutData) {
+        label.text = data.quoteResponse.map { "Protect for \($0.price ?? 0)" }
+        container.isHidden = data.quoteResponse == nil
+    }
+}
+
+// NSObject so the button can use target-action, which works back to iOS 13.
+final class MyInfoLayout: NSObject, WFPInfoLayoutProvider {
+    var preferredPresentationStyle: UIModalPresentationStyle { .pageSheet }
+    private var actions: WFPInfoLayoutActions?
+
+    func buildLayout(in viewController: UIViewController, quoteResponse: QuotesResponse?, actions: WFPInfoLayoutActions) {
+        self.actions = actions
+        let button = UIButton(type: .system)
+        button.setTitle("Add protection", for: .normal)
+        button.addTarget(self, action: #selector(optIn), for: .touchUpInside)
+        viewController.view.addSubview(button)
+    }
+
+    @objc private func optIn() {
+        actions?.onOptIn()
+    }
+}
+
+let layout = MyWidgetLayout()   // keep a reference, providers are compared by identity
+wfpView.customLayoutProvider = layout
+wfpView.customInfoLayoutProvider = MyInfoLayout()
+```
+
+- A custom widget provider stays in place when the quote `type` changes. Setting `customLayoutProvider = nil` rebuilds the built-in layout for the current quote type.
+- Assigning the same instance again, or `nil` while none is set, does nothing.
+- Assigning or clearing `customLayoutProvider` resets the container first: visible, alpha 1, the background (`normalBackgroundColor` if you set it, otherwise the `backgroundColor` the view had before its first custom provider), no layer border, the `cornerRadius` value and its clipping, and no gesture recognizers from the previous provider. Gestures you added yourself stay. Your provider still owns visibility after that, so set `container.isHidden` in `updateLayout`.
+- `customInfoLayoutProvider` controls the layout and `preferredPresentationStyle` of the info screen.
+
+### Checkout+ view (experimental)
+
+`SeelCheckoutPlusView` shows a Checkout+ button above a plain Checkout button. The host owns opt-in and navigation: the view only reflects `state` and reports taps.
+
+```swift
+let view = SeelCheckoutPlusView(theme: .default)
+view.state = SeelCheckoutPlusState(
+    subtotal: 211.87, currency: "USD", quotePrice: 1.98,
+    productName: "Worry-Free Purchase®", optedIn: false)
+view.onCheckoutPlus = { /* opt in, then go to checkout */ }
+view.onCheckout = { /* opt out, then go to checkout */ }
+```
+
+Checkout+ hides when there is no usable quote, shows a spinner while `isLoading`, and is disabled (taps ignored) when `isEligible` is false; plain Checkout always works. Each button is at least 44pt tall. Button text comes from `theme.checkoutPlusCopy`. This API is experimental and may change.
+
 ### SeelPDPBannerView Component
 
 The `SeelPDPBannerView` displays a lightweight banner on the Product Detail Page (e.g. "Worry-Free Purchase® available with seel").
@@ -274,6 +338,30 @@ SeelWidgetSDK.shared.createEvents(eventRequest) { result in
         print("Event sending failed: \(error)")
     }
 }
+```
+
+### Theme (experimental)
+
+`SeelTheme` holds the colours, fonts and corner radii used by the Seel widgets. `SeelTheme.default` is Seel's own look; copy it and change what you need:
+
+```swift
+var theme = SeelTheme.default
+theme.colors.accent = UIColor(red: 0.8, green: 0, blue: 0.2, alpha: 1)
+theme.fonts.buttonTitle = .systemFont(ofSize: 16, weight: .semibold)
+theme.buttonCornerRadius = 0
+```
+
+The defaults keep every text and background pair at WCAG contrast 4.5:1 or better; check your own pairs if you override colours. This API is experimental and may change.
+
+`theme.checkoutPlusCopy` holds the Checkout+ button text as templates. `{price}` is the quote price, `{subtotal}` the cart amount, `{total}` their sum (added in decimal and rounded half-up to 2 places) and `{name}` the product name (`defaultProductName` when the quote has none). Amounts are formatted in the state's currency; a placeholder with no value yet, such as `{price}` while loading, renders empty and the extra spaces are collapsed. Unknown placeholders are left as typed.
+
+```swift
+theme.checkoutPlusCopy = SeelCheckoutPlusCopy(
+    primaryTitle: "CHECKOUT+ | {total}",
+    primarySubtitle: "{subtotal} + {price} {name}",
+    disabledTitle: "CHECKOUT+",
+    secondaryTitle: "CHECKOUT | {subtotal}"
+)
 ```
 
 ## API Reference

@@ -25,10 +25,26 @@ let package = Package(
                 .copy("PrivacyInfo.xcprivacy")
             ]
         ),
+        .target(
+            name: "ExampleTemplate",
+            dependencies: ["SeelWidget"],
+            path: "Example/SeelWidget/Torrid",
+            exclude: ["README.md"]
+        ),
         .testTarget(
             name: "SeelWidgetTests",
             dependencies: ["SeelWidget"],
             path: "Tests/SeelWidgetTests"
+        ),
+        .testTarget(
+            name: "SeelWidgetPublicAPITests",
+            dependencies: ["SeelWidget"],
+            path: "Tests/SeelWidgetPublicAPITests"
+        ),
+        .testTarget(
+            name: "ExampleTemplateTests",
+            dependencies: ["ExampleTemplate", "SeelWidget"],
+            path: "Example/TemplateTests"
         ),
     ]
 )

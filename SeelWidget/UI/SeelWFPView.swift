@@ -55,11 +55,33 @@ public final class SeelWFPView: UIView {
         }
     }
     
+    /// Experimental: replaces the built-in widget layout; a quote type change no longer swaps it.
+    /// Assign the same instance again or nil while unset and nothing rebuilds.
+    public var customLayoutProvider: WFPWidgetLayoutProvider? {
+        didSet {
+            if customLayoutProvider === oldValue { return }
+            // Custom providers usually paint the container, so the host's own fill is kept for when they leave.
+            // Captured once: later installs would capture a fill a built-in layout painted, not the host's.
+            if !capturedHostBackground {
+                hostBackgroundColor = backgroundColor
+                capturedHostBackground = true
+            }
+            resetContainer()
+            rebuildLayout(brandType: quoteResponse?.type)
+        }
+    }
+
+    /// Experimental: replaces the built-in info screen layout and its presentation style.
+    public var customInfoLayoutProvider: WFPInfoLayoutProvider?
+
     private var loading: Bool = false
     private var quoteResponse: QuotesResponse?
     private var toggleIsOn: Bool = true
     private var layoutProvider: WFPWidgetLayoutProvider?
     private var latestRequestToken: Int = 0
+    private var providerGestures: [UIGestureRecognizer] = []
+    private var hostBackgroundColor: UIColor?
+    private var capturedHostBackground = false
     
     override public init(frame: CGRect) {
         super.init(frame: frame)
@@ -79,17 +101,33 @@ public final class SeelWFPView: UIView {
     /// Tear down existing layout and rebuild with the correct provider for the given brandType.
     private func rebuildLayout(brandType: String?) {
         subviews.forEach { $0.removeFromSuperview() }
-        
-        let provider = WFPWidgetLayoutFactory.provider(for: brandType)
+        // The old provider's gesture targets are gone with it; gestures the host added stay.
+        providerGestures.forEach { removeGestureRecognizer($0) }
+
+        let provider = customLayoutProvider ?? WFPWidgetLayoutFactory.provider(for: brandType)
         self.layoutProvider = provider
-        
+
+        let gesturesBefore = gestureRecognizers ?? []
         provider.buildLayout(in: self, actions: WFPWidgetLayoutActions(
             onInfoTapped: { [weak self] in self?.displayInfo() },
             onToggleChanged: { [weak self] isOn in self?.statusChanged(isOn) },
             onDisabledTapped: { [weak self] in self?.showDisabledTooltip() }
         ))
-        
+        providerGestures = (gestureRecognizers ?? []).filter { added in !gesturesBefore.contains { $0 === added } }
+
         refreshLayout()
+    }
+
+    // A provider styles this view itself, so a swap to or from a custom one would inherit the old look (a hidden
+    // container, a border). Built-in type swaps skip it so hosts styling the layer directly keep that styling.
+    private func resetContainer() {
+        isHidden = false
+        alpha = 1
+        backgroundColor = _normalBackgroundColor ?? hostBackgroundColor ?? backgroundColor
+        layer.borderWidth = 0
+        layer.borderColor = nil
+        layer.cornerRadius = cornerRadius
+        clipsToBounds = cornerRadius > 0
     }
     
     /// Push current state to the layout provider for rendering.
@@ -140,9 +178,7 @@ extension SeelWFPView {
         if let viewController = self.parentViewController,
            quoteResponse != nil
         {
-            let infoViewController = SeelWFPInfoViewController(quoteResponse: quoteResponse, brandType: quoteResponse?.type)
-            let layoutProvider = WFPInfoLayoutFactory.provider(for: quoteResponse?.type)
-            infoViewController.modalPresentationStyle = layoutProvider.preferredPresentationStyle
+            let infoViewController = makeInfoViewController()
             infoViewController.optedInClicked = { [weak self, weak infoViewController] in
                 self?.updateLocalOptedIn(true)
                 _ = self?.turnOnIfNeed(true)
@@ -174,6 +210,17 @@ extension SeelWFPView {
         }
     }
     
+    func makeInfoViewController() -> SeelWFPInfoViewController {
+        let infoViewController = SeelWFPInfoViewController(
+            quoteResponse: quoteResponse,
+            brandType: quoteResponse?.type,
+            layoutProvider: customInfoLayoutProvider
+        )
+        let provider = customInfoLayoutProvider ?? WFPInfoLayoutFactory.provider(for: quoteResponse?.type)
+        infoViewController.modalPresentationStyle = provider.preferredPresentationStyle
+        return infoViewController
+    }
+
     func showDisabledTooltip() {
         guard let window = self.window else { return }
         SeelTooltipView.show(in: window, anchorView: self, quoteResponse: quoteResponse)
@@ -250,7 +297,7 @@ extension SeelWFPView {
             let previousType = self.quoteResponse?.type
             self.quoteResponse = value
             
-            if value.type != previousType {
+            if value.type != previousType && self.customLayoutProvider == nil {
                 self.rebuildLayout(brandType: value.type)
             } else {
                 self.refreshLayout()
