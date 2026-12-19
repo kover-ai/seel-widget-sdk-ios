@@ -14,17 +14,22 @@ public class SeelWidgetSDK {
     
     // MARK: - Properties
     private var _apiKey: String?
+    private var _provider: SeelHostProvider?
     private var _environment: SeelEnvironment = .production
     
     // MARK: - Public Methods
     
-    /// Configure SeelWidgetSDK
-    /// - Parameters:
-    ///   - apiKey: API key
-    ///   - environment: Environment (optional, defaults to production)
-    ///   - baseURL: Custom base URL (optional)
+    /// In provider mode the host backend picks the Seel environment.
+    public func configure(provider: SeelHostProvider, environment: SeelEnvironment = .production) {
+        self._provider = provider
+        self._apiKey = nil
+        self._environment = environment
+    }
+
+    @available(*, deprecated, message: "Ship the Seel API key on your server: use configure(provider:environment:)")
     public func configure(apiKey: String, environment: SeelEnvironment = .production) {
         self._apiKey = apiKey
+        self._provider = nil
         self._environment = environment
     }
     
@@ -38,8 +43,12 @@ public class SeelWidgetSDK {
         return _environment
     }
     
-    /// Check if configured (apiKey must be non-nil and non-empty)
+    var hostProvider: SeelHostProvider? {
+        return _provider
+    }
+    
     public var isConfigured: Bool {
+        if _provider != nil { return true }
         guard let key = _apiKey else { return false }
         return !key.isEmpty
     }

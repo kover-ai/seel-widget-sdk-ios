@@ -39,6 +39,9 @@ struct RequestConfiguration {
 
 final class Request {
     
+    // URLProtocol.registerClass does not reach a private URLSession, so tests inject their stub here.
+    static var protocolClasses: [AnyClass]?
+    
     // MARK: - Properties
     private let session: URLSession
     private var configuration: RequestConfiguration
@@ -51,6 +54,9 @@ final class Request {
         sessionConfig.timeoutIntervalForRequest = configuration.timeoutInterval
         sessionConfig.timeoutIntervalForResource = configuration.timeoutInterval
         sessionConfig.requestCachePolicy = configuration.cachePolicy
+        if let protocolClasses = Request.protocolClasses {
+            sessionConfig.protocolClasses = protocolClasses
+        }
         
         self.session = URLSession(configuration: sessionConfig)
     }
