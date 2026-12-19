@@ -1,6 +1,6 @@
 PODS:
-  - SeelWidget (1.0.1):
-    - SnapKit (~> 5.6.0)
+  - SeelWidget (1.1.0):
+    - SnapKit (< 6.0, >= 5.6.0)
   - SnapKit (5.6.0)
 
 DEPENDENCIES:
@@ -15,9 +15,9 @@ EXTERNAL SOURCES:
     :path: "../"
 
 SPEC CHECKSUMS:
-  SeelWidget: 6c47fd61592068cbc2d1670077e689cfbc68fb9d
+  SeelWidget: 1f654a1447efae46d0e420a7765e5fc60b95ee0d
   SnapKit: e01d52ebb8ddbc333eefe2132acf85c8227d9c25
 
-PODFILE CHECKSUM: babd2de01e8d1cf7dc0fba8df01c2d2f2c14c328
+PODFILE CHECKSUM: 13a01774263803cb194a2c6498b59f2824492cba
 
 COCOAPODS: 1.16.2

@@ -17,7 +17,7 @@ A working example of the Seel widget skinned for Torrid: a themed cart card, a t
 
 ## 2. Requirements
 
-- SDK: the first release after 1.0.1 that includes `SeelCheckoutPlusView` (Seel will confirm the version). 1.0.1 does not have these APIs.
+- SDK: 1.1.0 or later (adds `SeelCheckoutPlusView`). 1.0.1 does not have these APIs.
 - iOS 13+. The files use iOS 13 API only.
 - SnapKit is an SDK dependency, pulled in by SwiftPM or CocoaPods when you add SeelWidget. The Torrid files do not import it.
 - These APIs are marked experimental and may change in a minor release: `SeelTheme`, `SeelCheckoutPlusCopy`, `SeelCheckoutPlusState`, `SeelCheckoutPlusView`, `WFPWidgetLayoutProvider` (with `WFPWidgetLayoutData` and `WFPWidgetLayoutActions`), `SeelWFPView.customLayoutProvider` and `customInfoLayoutProvider`. Pin the SDK version and read the release notes before bumping.

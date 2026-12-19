@@ -22,7 +22,7 @@ Alternatively, you can add it directly to your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/kover-ai/seel-widget-sdk-ios.git", exact: "1.0.1")
+    .package(url: "https://github.com/kover-ai/seel-widget-sdk-ios.git", exact: "1.1.0")
 ]
 ```
 
@@ -31,7 +31,7 @@ dependencies: [
 Add the following line to your `Podfile`:
 
 ```ruby
-pod 'SeelWidget', '1.0.1'
+pod 'SeelWidget', '1.1.0'
 ```
 
 Then run:
