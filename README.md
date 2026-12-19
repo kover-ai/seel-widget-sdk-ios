@@ -28,10 +28,12 @@ dependencies: [
 
 ### CocoaPods
 
+CocoaPods Trunk became read-only on December 2, 2026 and takes no new versions, so its last SeelWidget release is 1.0.1. Install 1.1.0 and later from this repository's git tag instead. Swift Package Manager is the recommended option.
+
 Add the following line to your `Podfile`:
 
 ```ruby
-pod 'SeelWidget', '1.1.0'
+pod 'SeelWidget', :git => 'https://github.com/kover-ai/seel-widget-sdk-ios.git', :tag => '1.1.0'
 ```
 
 Then run:
@@ -41,6 +43,28 @@ pod install
 ```
 
 > **Note**: After running `pod install`, open the `.xcworkspace` file (not `.xcodeproj`) to build your project.
+
+- To upgrade, change `:tag` to the new version. Version ranges such as `'~> 1.1'` don't work with `:git`.
+- A plain `pod 'SeelWidget'` with no `:git` still resolves from Trunk and installs 1.0.1.
+- SnapKit, the SDK's one dependency, still installs from Trunk, so keep the default source in your `Podfile`.
+
+#### Building with Xcode 27
+
+Xcode 27 builds for iOS 15.0 and later only. The SeelWidget and SnapKit podspecs set lower minimums, so their Pods targets fail with a deployment target error. Add this hook to the end of your `Podfile`, then run `pod install` again. If your `Podfile` already has a `post_install` block, put the loop inside that block, because CocoaPods allows only one.
+
+```ruby
+post_install do |installer|
+  installer.pods_project.targets.each do |target|
+    target.build_configurations.each do |config|
+      if config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < 15.0
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      end
+    end
+  end
+end
+```
+
+Swift Package Manager raises these minimums on its own and needs no change.
 
 ### Manual Installation
 
