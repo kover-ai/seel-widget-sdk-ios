@@ -88,6 +88,8 @@ SeelWidgetSDK.shared.configure(
 )
 ```
 
+> `configure(apiKey:)` is deprecated. See [Server-side provider (recommended)](#server-side-provider-recommended) to keep the key off the device.
+
 ### 2. Create Quote Component
 
 ```swift
@@ -395,7 +397,10 @@ theme.checkoutPlusCopy = SeelCheckoutPlusCopy(
 #### Methods
 
 ```swift
-// Configure SDK
+// Configure SDK with a server-side provider (recommended)
+func configure(provider: SeelHostProvider, environment: SeelEnvironment = .production)
+
+// Deprecated: ships the key in the app
 func configure(apiKey: String, environment: SeelEnvironment = .production)
 
 // Send events
@@ -568,3 +573,81 @@ extraInfo: [
 > **Important**: All required fields in `QuotesRequest` (e.g. `sessionID`, `lineItems`, `shippingAddress`, `customer`) are non-optional. If the data used to construct `QuotesRequest` comes from a network API, make sure to validate the data and handle errors properly (e.g. using `do-catch`) before constructing the request object. Missing required fields will cause a decoding error or a compile-time error, depending on how the object is constructed.
 
 **Note**: Please ensure you use the correct API Key and environment settings in production.
+
+## Server-side provider (recommended)
+
+An API key shipped in an app can be extracted by anyone who has the app. In provider mode the SDK never sees the Seel API key: it hands each Seel call to a provider you write, your provider sends it to your own backend, and your backend talks to Seel. In provider mode `environment` does not pick the Seel host, your backend does: point test builds at a backend that uses the test hosts.
+
+### 1. App: write a provider
+
+```swift
+import Foundation
+import SeelWidget
+
+@MainActor
+final class MySeelProvider: SeelHostProvider {
+    func send(_ request: SeelHostRequest, completion: @escaping @Sendable (Result<SeelHostResponse, Error>) -> Void) {
+        var urlRequest = URLRequest(url: URL(string: "https://api.your-app.example/seel")!)
+        urlRequest.httpMethod = "POST"
+        urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        // Your own session or auth header goes here.
+
+        let envelope: [String: Any] = [
+            "operation": request.operation.rawValue,
+            "path": request.path,
+            "body": String(decoding: request.body, as: UTF8.self),
+            "apiVersion": request.apiVersion
+        ]
+        do {
+            urlRequest.httpBody = try JSONSerialization.data(withJSONObject: envelope)
+        } catch {
+            completion(.failure(error))
+            return
+        }
+
+        URLSession.shared.dataTask(with: urlRequest) { data, response, error in
+            if let error = error {
+                completion(.failure(error))
+                return
+            }
+            guard let http = response as? HTTPURLResponse else {
+                completion(.failure(URLError(.badServerResponse)))
+                return
+            }
+            // Return Seel's status and body exactly as your backend relayed them.
+            completion(.success(SeelHostResponse(statusCode: http.statusCode, body: data ?? Data())))
+        }.resume()
+    }
+}
+
+// In AppDelegate's application:didFinishLaunchingWithOptions:
+SeelWidgetSDK.shared.configure(
+    provider: MySeelProvider(),
+    environment: .production // or .development
+)
+```
+
+Rules for `send`:
+
+- The SDK calls it on the main actor. It must return at once, so start the network call and do not block.
+- `completion` may be called from any thread, and exactly once.
+- Complete with `.success(SeelHostResponse(statusCode:body:))` whenever your backend relayed an answer from Seel, including 4xx and 5xx. Complete with `.failure` only when your backend or Seel could not be reached.
+
+### 2. Backend: forward to Seel
+
+Your endpoint receives `{ operation, path, body, apiVersion }` (`body` is the JSON text to forward) and must:
+
+1. Authenticate the caller with your own app auth.
+2. Allow only these paths, matching the operation, and reject everything else (never act as an open proxy): `quote` -> `/v1/ecommerce/quotes`, `event` -> `/v1/ecommerce/events`, `user_config` -> `/v1/ecommerce/user-configs/{user_id}`. The iOS SDK sends all three. The SDK already percent-encodes `{user_id}`: match it as one path segment and append the path to the Seel host exactly as received. Never decode or re-encode it, or an id containing `%2F` or `%3F` could change the forwarded path or query. For `user_config`, also check that the user id in the path belongs to the signed-in session before forwarding, or any caller could change another user's opt-out.
+3. Pick the Seel host for the environment. Quotes and user configs go to `https://api.seel.com` (test: `https://api-test.seel.com`). Events go to `https://log.seel.com` (test: `https://log-test.seel.com`).
+4. POST the `body` unchanged with these headers:
+   - `Content-Type: application/json`
+   - `Accept: application/json`
+   - `X-Seel-API-Key: <your key, read from server secrets>`
+   - `X-Seel-API-Version: <apiVersion from the request>`
+5. Return Seel's HTTP status and body unchanged.
+6. Do not retry and do not reshape the response; the SDK treats the status and body exactly as it would from Seel directly.
+
+### `configure(apiKey:)` is deprecated
+
+`configure(apiKey:environment:)` still works and is kept for existing integrations, but it ships the key in the app. The last `configure` call wins: configuring a provider clears a stored key, and configuring a key clears a stored provider.

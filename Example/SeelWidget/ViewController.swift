@@ -464,7 +464,7 @@ class ViewController: UIViewController {
             print("optedIn:\(optedIn) price:\(quote?.price ?? 0)")
             self?.updateViews()
         }
-        SeelWidgetSDK.shared.configure(apiKey: TestDatas.apiKey, environment: .development)
+        if !useFakeProvider { SeelWidgetSDK.shared.configure(apiKey: TestDatas.apiKey, environment: .development) }
         pdpBannerView.setup(type: type, style: PDPBannerStyle(
             padding: UIEdgeInsets(top: 12, left: 12, bottom: 12, right: 12),
             cornerRadius: 6
